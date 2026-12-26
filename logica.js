@@ -1,0 +1,198 @@
+// Lo que piensa la aplicación, sin tocar la pantalla. En el teléfono queda como «Logica»; en las pruebas entra como módulo.
+'use strict';
+const Logica = (() => {
+  const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA;
+  const TOPE_DATOS = 8 * HORA, TOPE_MIRADA = 90 * MIN, ARREPENTIRSE = 5000;
+  const CANALES = ['llamastro', 'soplon', 'tribunal'], COLORES = ['ok', 'fix', 'bad', 'idea', 'mute'];
+
+  // ── La hora de Lima: siempre cinco horas menos, esté donde esté el teléfono ──
+  const SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const DICHAS = ['doce', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once'];
+  const lima = ms => new Date(ms - 5 * HORA);
+  const dia = ms => Math.floor((ms - 5 * HORA) / DIA);
+  const manana = ahora => (dia(ahora) + 1) * DIA + 5 * HORA;
+  function queDia(ms, ahora) {
+    const d = dia(ms) - dia(ahora);
+    return d === 0 ? 'Hoy' : d === 1 ? 'Mañana' : d === -1 ? 'Ayer' : SEMANA[lima(ms).getUTCDay()];
+  }
+  function cuando(hora, ahora) {
+    const ms = Date.parse(hora);
+    if (Number.isNaN(ms)) return '–';
+    const l = lima(ms);
+    return `${queDia(ms, ahora)} ${l.getUTCHours() % 12 || 12}:${String(l.getUTCMinutes()).padStart(2, '0')}`;
+  }
+  function horaDicha(hora, ahora) {
+    const ms = Date.parse(hora);
+    if (Number.isNaN(ms)) return 'hace rato';
+    const l = lima(ms), h = l.getUTCHours(), m = l.getUTCMinutes(), d = queDia(ms, ahora).toLowerCase();
+    return `${SEMANA.some(s => s.toLowerCase() === d) ? 'el ' + d : d} a la${h % 12 === 1 ? '' : 's'} ${DICHAS[h % 12]}${m ? ' y ' + m : ''} de la ${h < 6 ? 'madrugada' : h < 12 ? 'mañana' : h < 19 ? 'tarde' : 'noche'}`;
+  }
+  const numero = n => typeof n !== 'number' || !Number.isFinite(n) ? '–' : n < 10000 ? String(n) : n < 1e6 ? Math.floor(n / 1000) + ' mil' : (Math.floor(n / 1e5) / 10 + 'M').replace('.', ',');
+
+  // ── Unir: la dirección y los seis números, juntos o por separado, con espacios o renglones de más ──
+  const flojo = s => [...s].map(c => c.replace(/[./]/, '\\$&')).join('\\s*');
+  const DIRECCION = new RegExp(flojo('https://script.google.com/macros/s/') + '([\\w\\-\\s]+?)' + flojo('/exec'), 'i');
+  const direccionBuena = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u || '');
+  function saca(pegado) {
+    const t = String(pegado || '').replace(/[\u200b-\u200d\u2060\ufeff]/g, ''), m = DIRECCION.exec(t);
+    const resto = (m ? t.replace(m[0], '\n') : t).replace(/https?:\S+/gi, '\n');
+    const seis = lista => (lista || []).map(x => x.replace(/\D/g, '')).filter(x => x.length === 6).pop();
+    return { url: m ? `https://script.google.com/macros/s/${m[1].replace(/\s/g, '')}/exec` : null, pin: seis(resto.match(/\d+/g)) || seis(resto.match(/\d(?:[\s-]*\d)*/g)) || null };
+  }
+
+  // ── Lo que contesta el vigilante ──
+  function lee(bien, texto) {
+    if (!bien) return { ok: false, que: 'fallo' };
+    if (!texto.trim()) return { ok: false, que: 'sin_clave' };
+    try {
+      const r = JSON.parse(texto);
+      return r && typeof r.ok === 'boolean' ? r : { ok: false, que: 'fallo' };
+    } catch (e) { return { ok: false, que: 'fallo' }; }
+  }
+  // Del estado queda solo lo que tiene buena forma. Uno que no se puede pintar no sirve: guardarlo dejaría la pantalla en blanco cada vez que abra
+  const objetos = x => (Array.isArray(x) ? x : []).filter(o => o && typeof o === 'object'), letras = x => typeof x === 'string' ? x : '', objeto = x => x && typeof x === 'object' && !Array.isArray(x) ? x : null;
+  function limpio(r) {
+    if (!objeto(r) || !letras(r.frase).trim() || !letras(r.oir).trim()) return null;
+    const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta);
+    return { ...r, mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
+      meta: meta && { canales: objetos(meta.canales), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
+      propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
+  }
+  const SITIOS = ['tiktok.com', 'facebook.com', 'youtube.com', 'claude.ai', 'elevenlabs.io', 'github.com'];
+  function enlaceBueno(e) {
+    try {
+      const u = new URL(e);
+      return u.protocol === 'https:' && !u.username && !u.port && SITIOS.some(s => u.hostname === s || u.hostname.endsWith('.' + s)) ? u.href : null;
+    } catch (x) { return null; }
+  }
+
+  // ── Leer en voz alta ──
+  // El iPhone corta lo muy largo y a veces ni avisa: va por frases, y ninguna pasa del tope
+  function frases(texto, tope = 180) {
+    const salida = [];
+    for (let f of String(texto || '').match(/(?:[^.!?:\n]|[.:](?=\d))+[.!?:]*/g) || []) {
+      f = f.trim();
+      while (f.length > tope) {
+        const trozo = f.slice(0, tope), corte = Math.max(trozo.lastIndexOf(', ') + 1, trozo.lastIndexOf('; ') + 1) || trozo.lastIndexOf(' ');
+        salida.push(f.slice(0, corte > 0 ? corte : tope).trim());
+        f = f.slice(corte > 0 ? corte : tope).trim();
+      }
+      if (/[\p{L}\p{N}]/u.test(f)) salida.push(f);
+    }
+    return salida;
+  }
+  const IDIOMAS = ['es-pe', 'es-mx', 'es-us', 'es-es'];
+  function mejorVoz(voces) {
+    const nota = v => {
+      const l = v.lang.replace('_', '-').toLowerCase(), i = IDIOMAS.indexOf(l), n = `${v.voiceURI} ${v.name}`.toLowerCase();
+      const calidad = /premium/.test(n) ? 0 : /enhanced|mejorada/.test(n) ? 1 : /super-compact/.test(n) ? 3 : 2;
+      return (/eloquence/.test(n) ? 1000 : 0) + (i < 0 ? IDIOMAS.length : i) * 10 + calidad;      // las «eloquence» suenan a robot: solo si no hay otra
+    };
+    return [...voces || []].filter(v => /^es\b/i.test((v.lang || '').replace('_', '-'))).sort((a, b) => nota(a) - nota(b))[0] || null;
+  }
+
+  // ── Lo que falta mandar: se guarda antes de mandarse y siempre con el mismo número, para que salga una sola vez ──
+  const nuevoId = azar => 'p-' + [...azar].slice(0, 4).map(b => b.toString(16).padStart(2, '0')).join('');
+  // Todavía puede arrepentirse. Una hora más lejana que eso es de un reloj que se corrigió: no se espera
+  const corre = (p, ahora) => p.desde > ahora && p.desde - ahora <= ARREPENTIRSE;
+  const porMandar = (pendientes, ahora) => pendientes.filter(p => !p.enviado && !p.error && !corre(p, ahora));
+  const mensaje = (clave, p) => p.accion === 'pedir' ? { clave, accion: 'pedir', id: p.id, texto: p.texto } : p.accion === 'decidir' ? { clave, accion: 'decidir', id: p.id, dice: p.dice } : { clave, accion: 'deshacer', id: p.id };
+  const mismo = (a, b) => a.accion === b.accion && a.id === b.id;
+  const agrega = (pendientes, p) => pendientes.some(x => mismo(x, p)) ? pendientes : [...pendientes, p];
+  // Un «no insistas» no se pierde: lo que dictó queda a la vista, para conversarlo
+  function trasMandar(pendientes, p, r) {
+    if (r.ok) return pendientes.map(x => mismo(x, p) ? { ...x, enviado: true } : x);
+    if (r.que !== 'negado') return pendientes;
+    return pendientes.map(x => mismo(x, p) ? { ...x, error: r.error || 'No se pudo.' } : x);
+  }
+  // Con noticias frescas se olvida lo que el vigilante ya refleja. A las 24 horas se olvida igual, para que pueda volver a tocar
+  function trasEstado(pendientes, r, ahora) {
+    return pendientes.filter(p => {
+      if (!p.enviado) return !p.error || ahora - p.desde < 7 * DIA;
+      if (p.accion === 'pedir' || ahora - p.desde > DIA) return false;
+      if (p.accion === 'decidir') return !!r.propuesta && r.propuesta.id === p.id;
+      return (r.pedidos || []).some(x => x.id === p.id && x.se_deshace);
+    });
+  }
+
+  // ── Sus pedidos ──
+  const DICE = { anotado: 'Anotado', espera: 'Anotado', haciendo: 'Lo estoy haciendo', hecho: 'Hecho', tanda: 'Lo hace la próxima tanda', conversar: 'Esto lo conversamos', no_pudo: 'Esto lo conversamos', deshecho: 'Deshecho' };
+  const DIBUJO = { anotado: 'reloj', espera: 'reloj', haciendo: 'fix', hecho: 'ok', tanda: 'ok', conversar: 'charla', no_pudo: 'charla', deshecho: 'vuelve' };
+  // «vistos»: los que ya abrió para conversar, que dejan de ir primero
+  function pedidos(r, pendientes, ahora, vistos) {
+    const hecho = (p, estado, dicho, mas) => ({ id: p.id, texto: p.texto || '', frase: DICE[estado], dibujo: DIBUJO[estado], oir: `${p.texto ? `Pediste: ${p.texto.replace(/[.\s]+$/, '')}. ` : ''}${dicho || DICE[estado]}`, boton: null, ...mas });
+    const mios = pendientes.filter(p => p.accion === 'pedir' || p.accion === 'decidir' && p.error).reverse().map(p => p.error ? hecho(p, 'conversar', p.error, { boton: 'Abrir' }) : hecho(p, 'anotado', p.enviado ? 'Anotado.' : 'Lo tengo guardado en tu teléfono. Sale cuando me contesten, con la aplicación abierta.'));
+    const suyos = (r && r.pedidos || []).filter(p => DICE[p.estado] && !mios.some(m => m.id === p.id)).map(p => {
+      const d = pendientes.find(x => x.accion === 'deshacer' && x.id === p.id);
+      if (d && d.error) return hecho(p, 'conversar', d.error, { boton: 'Abrir' });
+      if (d) return corre(d, ahora) ? hecho(p, p.estado, p.dicho, { boton: 'Volver' }) : hecho(p, 'anotado', 'Anotado. Lo voy a deshacer.');
+      return hecho(p, p.estado, p.dicho, { boton: DICE[p.estado] === DICE.conversar ? 'Abrir' : p.se_deshace ? 'Deshacer' : null });
+    });
+    const todos = [...mios, ...suyos], falta = p => p.frase === DICE.conversar && !vistos.includes(p.id);
+    return [...todos.filter(falta), ...todos.filter(p => !falta(p))];
+  }
+
+  // ── Qué se pinta ──
+  // Cuánto tiempo tienen los datos: lo que ya tenían al llegar más lo que pasó en el reloj del teléfono desde entonces
+  function edades({ r, recibido }, ahora) {
+    const paso = ahora - recibido, de = hora => Date.parse(r.hora) - Date.parse(hora) + paso, sana = x => paso < -MIN || Number.isNaN(x) ? Infinity : x;
+    return { datos: sana(de(r.datos_de)), mirada: sana(de(r.mirada && r.mirada.hora)) };
+  }
+  // Nunca verde con datos viejos. «primera»: acaba de abrir y todavía no le contestan. No se acusa a nadie, pero tampoco se repite un «Todo bien» de hace
+  // rato: si abrió porque le llegó un aviso, sería mentira. Tampoco si lleva un cuarto de hora preguntando y nadie le contesta
+  function porQueGris({ ultimo, ahora, red, primera }) {
+    if (red === 'sin') return 'Sin internet';
+    if (!ultimo) return primera ? 'Un momento' : 'Sin vigilante';
+    const e = edades(ultimo, ahora);
+    if (e.mirada < TOPE_MIRADA && e.datos < TOPE_DATOS) return ultimo.r.color !== 'ok' || ahora - ultimo.recibido <= 5 * MIN ? null : primera ? 'Un momento' : red === 'vigilante' && ahora - ultimo.recibido > 15 * MIN ? 'Sin vigilante' : null;
+    return primera ? 'Un momento' : e.mirada >= TOPE_MIRADA ? 'Sin vigilante' : 'Sin noticias';
+  }
+  function oirGris(frase, r, ahora) {
+    if (frase === 'Un momento') return 'Estoy preguntando cómo va todo. Dame un segundo.';
+    if (frase === 'Sin noticias') return 'Hace más de ocho horas que la fábrica no da señales. Los videos que ya estaban listos salen igual. Prefiero decirte esto antes que un todo bien que no sea verdad.';
+    const antes = r ? `Lo último que supe, ${horaDicha(r.hora, ahora)}, fue esto. ${r.oir}` : 'Todavía no tengo nada guardado.';
+    return (frase === 'Sin internet' ? 'Tu teléfono no tiene internet. ' : 'El vigilante no contesta. Los videos que ya estaban listos salen igual. Si mañana sigue así, dilo en tu chat de la fábrica. ') + antes;
+  }
+  // Con lo que se oye adentro: dos problemas pueden llevar la misma frase, y «Después» no debe tapar al segundo
+  const avisoDe = r => `${r.frase}|${r.enlace || ''}|${r.oir}`;
+  function vista(e) {
+    const { ultimo, pendientes = [], despues = null, ahora, oida = null } = e, r = ultimo ? ultimo.r : null, gris = porQueGris(e);
+    const deHoy = r && dia(Date.parse(r.hora)) === dia(ahora), sigue = r && r.proximo && Date.parse(r.proximo.hora) > ahora - 30 * MIN && CANALES.includes(r.proximo.canal);
+    const canales = (r && r.meta && r.meta.canales || []).filter(c => CANALES.includes(c.canal)), pide = r && r.meta && r.meta.pide_subs || 500;
+    const v = {
+      color: 'mute', dibujo: 'mute', hora: '', no: null, si: null, propuesta: null,
+      vistas: deHoy ? numero(r.vistas) : '–', subs: deHoy ? numero(r.subs) : '–',
+      meta: canales.map(c => ({ canal: c.canal, subs: c.subs, pide, parte: Math.max(0, Math.min(100, 100 * c.subs / pide)) || 0, peldano: Math.max(0, Math.min(5, Math.floor(c.peldano) || 0)) })),
+      oirMeta: r && r.meta && r.meta.oir || 'Todavía no tengo los números de tus canales.',
+      proximo: sigue ? { canal: r.proximo.canal, frase: cuando(r.proximo.hora, ahora), oir: r.proximo.oir } : r && !r.proximo && !gris ? { canal: null, frase: 'Sin video', oir: 'No hay ningún video programado.' } : { canal: null, frase: '–', oir: 'Todavía no sé cuál es el próximo video.' },
+      pedidos: pedidos(r, pendientes, ahora, despues && despues.vistos || []),
+    };
+    // Mientras puede arrepentirse nada le quita «Volver» de abajo del dedo: ni otro color ni quedarse sin internet
+    const dijo = pendientes.find(p => p.accion === 'decidir' && corre(p, ahora));
+    if (dijo) {
+      const si = dijo.dice === 'si', volver = { texto: 'Volver', hace: 'volver' }, elegido = { texto: si ? 'Sí' : 'No', hace: null, corre: true };
+      return { ...v, color: 'idea', dibujo: 'idea', propuesta: dijo.id, frase: `Dijiste que ${si ? 'sí' : 'no'}`, oir: `Dijiste que ${si ? 'sí' : 'no'}. Si te arrepientes, toca Volver.`, no: si ? volver : elegido, si: si ? elegido : volver };
+    }
+    if (gris) return { ...v, frase: gris, oir: oirGris(gris, r, ahora), dibujo: gris === 'Un momento' ? 'espera' : gris === 'Sin vigilante' ? 'ojo' : 'mute', hora: r ? cuando(r.hora, ahora) : '' };
+    Object.assign(v, { color: COLORES.includes(r.color) ? r.color : 'mute', frase: r.frase, oir: r.oir });
+    v.dibujo = v.color === 'mute' && r.frase === 'Sin vigilante' ? 'ojo' : v.color;
+    if (v.color === 'bad') {
+      const abre = enlaceBueno(r.enlace) || enlaceBueno(r.proyecto);
+      v.si = abre ? { texto: 'Abrir', hace: 'abrir', enlace: abre } : null;
+      if (despues && despues.aviso === avisoDe(r) && ahora < despues.hasta) Object.assign(v, { color: 'luego', dibujo: 'reloj', frase: 'Queda para mañana' });
+      else v.no = { texto: 'Después', hace: 'despues' };
+    }
+    const p = v.color === 'idea' && r.propuesta;
+    if (p) {
+      const dicho = pendientes.find(x => x.accion === 'decidir' && x.id === p.id);
+      Object.assign(v, { propuesta: p.id, frase: p.frase, oir: p.oir });
+      if (dicho && dicho.error) Object.assign(v, { frase: DICE.conversar, dibujo: 'charla', oir: dicho.error });
+      else if (dicho) Object.assign(v, { frase: 'Anotado', dibujo: 'ok', oir: `Anotado. Dijiste que ${dicho.dice === 'si' ? 'sí' : 'no'}.` });
+      else if (!(Date.parse(p.vence) <= ahora)) Object.assign(v, { no: { texto: 'No', hace: 'no', apagado: oida !== p.id }, si: { texto: 'Sí', hace: 'si', apagado: oida !== p.id } });
+    }
+    return v;
+  }
+
+  return { ARREPENTIRSE, CANALES, DIA, HORA, MIN, agrega, avisoDe, corre, cuando, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, pedidos, porMandar, saca, trasEstado, trasMandar, vista };
+})();
+if (typeof module !== 'undefined') module.exports = Logica;

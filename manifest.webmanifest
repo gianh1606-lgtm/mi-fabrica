@@ -1,0 +1,16 @@
+{
+  "name": "Mi fábrica",
+  "short_name": "Mi fábrica",
+  "lang": "es",
+  "id": "/mi-fabrica/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f9f9f9",
+  "theme_color": "#f9f9f9",
+  "icons": [
+    { "src": "iconos/192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "iconos/512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi fábrica</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9f9f9">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi fábrica">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/180.png">
+<link rel="icon" href="iconos/192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f9f9f9,#0b0b0b);--card:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--suave:light-dark(#666,#9c9c9c);--off:light-dark(#e3e3e3,#383838);
+--ok:light-dark(#008a17,#088f1d);--fix:#fbb315;--bad:#dc3c3d;--idea:light-dark(#2370cd,#257de0);--mute:#666;--luego:var(--off);--sube:light-dark(#008a17,#0aac23)}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{height:100%;background:var(--bg)}
+body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:17px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--idea);outline-offset:3px}
+#tel{container-type:size;position:relative;width:min(100%,430px);height:min(100%,932px);margin:0 auto;overflow:hidden}
+#pan{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:1.6cqh;padding:max(1.2cqh,env(safe-area-inset-top)) 16px max(2.4cqh,env(safe-area-inset-bottom))}
+#hora{flex:0 0 20px;font-size:17px;line-height:20px;text-align:center;color:var(--suave);font-variant-numeric:tabular-nums}
+#oir{--d:min(52cqw,24.5cqh);flex:0 0 auto;width:var(--d);height:var(--d);align-self:center;position:relative;border-radius:50%;background:var(--c);color:var(--sobre,#fff);display:grid;place-items:center;transition:background .25s,transform .12s;margin-top:.6cqh}
+#oir:active{transform:scale(.97)}
+#oir>svg{width:52%;height:52%}
+#oir .aro{position:absolute;inset:-5.5%;width:111%;height:111%;transform:rotate(-90deg)}
+#oir .aro circle{fill:none;stroke:var(--aro,var(--c));stroke-width:2.4;stroke-linecap:round;stroke-dasharray:100 200;stroke-dashoffset:100;opacity:0;transition:stroke-dashoffset .6s}
+#oir.suena .aro circle{opacity:1}
+#play{position:absolute;right:0;bottom:0;width:28%;height:28%;border-radius:50%;background:var(--card);color:var(--ink);border:4px solid var(--bg);display:grid;place-items:center;box-shadow:0 1px 6px #0003}
+#play svg{width:44%;height:44%}
+#frase{flex:0 0 auto;display:block;width:100%;font-size:min(34px,4.1cqh);line-height:1.2;height:1.2em;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+#nums{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;text-align:center}
+#nums b{display:block;font-size:min(56px,6.4cqh);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#nums span{color:var(--suave);font-size:min(17px,2.2cqh)}
+.caja{background:var(--card);border-radius:22px;width:100%;text-align:left}
+#meta{flex:0 1 15.5cqh;min-height:92px;padding:14px 16px;display:block}
+#gradas{height:100%;display:flex;align-items:flex-end;gap:4px}
+#gradas div{flex:1;border-radius:6px 6px 0 0;background:var(--off);position:relative}
+#gradas .si{background:var(--sube)}
+#gradas img{position:absolute;bottom:calc(100% + 2px);left:50%;width:40px;height:40px;margin-left:var(--x);border-radius:50%;border:2px solid var(--card)}
+#gradas svg{position:absolute;bottom:calc(100% + 4px);left:50%;margin-left:-14px;width:28px}
+#filas{height:100%;display:grid;align-content:space-evenly;gap:4px}
+#filas p{display:grid;grid-template-columns:28px 1fr 92px;align-items:center;gap:10px;font-weight:600;font-variant-numeric:tabular-nums;font-size:16px}
+#filas img{width:28px;height:28px;border-radius:50%}
+#filas i{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--sube) var(--p),var(--off) var(--p))}
+#filas span{text-align:right;white-space:nowrap}
+#prox{flex:0 0 auto;height:min(80px,8.8cqh);display:flex;align-items:center;gap:14px;padding:0 14px}
+#prox .cara{flex:0 0 auto;width:min(52px,6.4cqh);height:min(52px,6.4cqh);border-radius:50%;background:var(--off)}
+#prox b{flex:1;font-size:min(28px,3.5cqh);white-space:nowrap}
+#prox>svg{width:28px;flex:0 0 auto;color:var(--suave)}
+#ped{flex:0 0 44px;align-self:center;width:auto;max-width:100%;display:flex;align-items:center;gap:10px;padding:0 16px 0 10px;border-radius:22px;font-weight:600;white-space:nowrap}
+#ped:not(.hay){visibility:hidden}
+.bola{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.bola svg{width:62%;height:62%}
+#pie{margin-top:auto;flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+#pie .op{height:min(64px,7.4cqh);border-radius:40px;font-weight:600;font-size:min(22px,2.7cqh);position:relative;overflow:hidden;visibility:hidden;transition:opacity .2s}
+#pie .op.hay{visibility:visible}
+#no{background:var(--off)}#si{background:var(--boton,var(--idea));color:#fff}
+#pie .op[aria-disabled=true],#listo[aria-disabled=true]{opacity:.38}
+.corre::after{content:"";position:absolute;inset:auto 0 0;height:6px;background:currentColor;opacity:.75;transform-origin:left;animation:corre 5s linear forwards}
+@keyframes corre{to{transform:scaleX(0)}}
+.late{animation:late .35s 2}
+@keyframes late{50%{transform:scale(1.35)}}
+#mic{grid-column:2;width:min(76px,8.6cqh);height:min(76px,8.6cqh);border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+#mic svg{width:45%}
+/* Justo debajo de la frase: el teclado del iPhone taparía lo que esté al pie */
+.pila{margin-top:3cqh;display:grid;gap:16px}
+#pegado{display:block;width:100%;height:92px;border:2px dashed var(--suave);border-radius:22px;background:var(--card);color:var(--ink);font:19px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;resize:none;outline-color:var(--idea);user-select:text;-webkit-user-select:text}
+.grande{height:64px;border-radius:40px;background:var(--idea);color:#fff;font-weight:600;font-size:22px;width:100%}
+.grande.dos{background:var(--off);color:var(--ink)}
+#velo{position:absolute;inset:0;background:#0009;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.hoja{position:absolute;inset:auto 0 0;background:var(--card);border-radius:26px 26px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));box-shadow:0 -8px 40px #0004;display:grid;gap:14px}
+/* La de dictar baja desde arriba: el teclado del iPhone tapa lo de abajo y se comería el botón */
+#escribe{inset:0 0 auto;border-radius:0 0 26px 26px;padding:max(20px,env(safe-area-inset-top)) 16px 20px}
+#escribe textarea{display:block;width:100%;height:132px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);font:19px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;resize:none;outline-color:var(--idea);user-select:text;-webkit-user-select:text}
+#leer{max-height:72%;overflow-y:auto;overscroll-behavior:contain;font-size:20px;line-height:1.5;user-select:text;-webkit-user-select:text;white-space:pre-line;overflow-wrap:anywhere}
+#lista .fila{display:flex;align-items:center;gap:10px;height:56px}
+#lista .fila>button:first-child{flex:1;height:100%;display:flex;align-items:center;gap:12px;text-align:left;font-weight:600;font-size:18px;white-space:nowrap}
+#lista .bola{width:44px;height:44px}
+#lista .op{flex:0 0 auto;height:48px;padding:0 16px;border-radius:24px;background:var(--off);font-weight:600;position:relative;overflow:hidden}
+#dicho{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:16px 22px;font-size:20px;font-weight:600;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%}
+#dicho.ya{opacity:1}
+/* Acostado solo cabe lo principal */
+@media(orientation:landscape) and (max-height:500px){#hora,#nums,#meta,#prox,#ped{display:none!important}#oir{--d:38cqh}#frase{font-size:30px}#mic,#pie .op{height:64px}#mic{width:64px}#pie .op{font-size:22px}#pegado{height:52px;padding:10px 14px}.grande{height:52px}.pila{gap:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.late{animation:none}}
+</style>
+</head>
+<body>
+<main id="tel"><div id="pan">
+  <p id="hora"></p>
+  <button id="oir" aria-label="Escuchar"><svg class="aro" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915"/></svg><svg id="dibujo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span id="play"></span></button>
+  <button id="frase" aria-live="polite"></button>
+  <div id="nums" class="diario"><p><b id="vistas"></b><span>vistas hoy</span></p><p><b id="subs"></b><span>suscriptores hoy</span></p></div>
+  <button class="caja diario" id="meta" aria-label="Camino a monetizar"></button>
+  <button class="caja diario" id="prox" aria-label="Próximo video"><span class="cara" id="cara0"></span><img class="cara" id="cara" alt="" hidden><b id="cuando"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+  <button class="caja diario" id="ped"><span class="bola"></span><span id="pedfrase"></span></button>
+  <div id="pie" class="diario"><button class="op" id="no"></button><button id="mic" aria-label="Pedir algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="op" id="si"></button></div>
+  <div class="pila" id="entrar" hidden><textarea id="pegado" aria-label="Pega aquí lo que copiaste del correo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button class="grande" id="pegar">Pegar</button></div>
+  <div class="pila" id="avisar" hidden><button class="grande" id="copiar">Copiar</button><button class="grande dos" id="listo">Listo</button></div>
+</div>
+<div id="velo" hidden></div>
+<form class="hoja" id="escribe" hidden><textarea id="pedido" enterkeyhint="send" aria-label="Tu pedido" placeholder="Háblame o escribe"></textarea><button class="grande">Enviar</button></form>
+<div class="hoja" id="lista" hidden></div>
+<div class="hoja" id="leer" hidden></div>
+<div id="dicho" role="status"></div>
+</main>
+<script src="logica.js"></script>
+<script>
+'use strict';
+{
+const $ = i => document.getElementById(i), css = document.documentElement.style, L = Logica;
+const TRAZO = {
+  idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900V15h7v-1.100A6 6 0 0012 3z"/>',
+  ok: '<path d="M4 12.5l5.500 5.500L20 7"/>',
+  fix: '<path d="M20 7.500a5 5 0 01-6.600 5.600L7 19.500a2 2 0 01-2.800-2.800l6.400-6.400A5 5 0 0116.500 4L13.800 6.700l.6 3 3 .6z"/>',
+  bad: '<path d="M12 4v10M12 19v.1"/>',
+  mute: '<path d="M4 9a12 12 0 0116 0M7.500 13a7 7 0 019 0M12 17.500v.1M4 4l16 16"/>',
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  espera: '<path d="M5 12v.1M12 12v.1M19 12v.1"/>',
+  ojo: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 12v.1M4 4l16 16"/>',
+  vuelve: '<path d="M8 4L4 8l4 4M4 8h10a5 5 0 010 11H8"/>',
+  charla: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/>',
+  celu: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18h2"/>',
+  comparte: '<path d="M12 15V3M8 6.500L12 3l4 3.500M8 10H5v11h14V10h-3"/>',
+  campana: '<path d="M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10.500 21h3"/>',
+};
+const dibuja = (k, ancho = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZO[k]}</svg>`;
+const TOCA = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>', PARA = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
+const MONEDA = '<svg viewBox="0 0 24 24" aria-label="Meta"><circle cx="12" cy="12" r="11" fill="#fbb315"/><path d="M15 8.500c-1-1-5.500-1.300-5.500 1.200 0 2.600 5.500 1.300 5.500 4 0 2.500-5 2.200-6 .8M12 5.500v13" fill="none" stroke="#0b0b0b" stroke-width="1.700" stroke-linecap="round"/></svg>';
+
+// ── Lo guardado en el teléfono. El sitio se comparte con otra aplicación: todo lleva «mf.» ──
+const lee = k => { try { return JSON.parse(localStorage.getItem('mf.' + k)); } catch (e) { return null; } };
+const pon = (k, v) => { try { v == null ? localStorage.removeItem('mf.' + k) : localStorage.setItem('mf.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const pendientes = () => { const p = lee('pendientes'); return Array.isArray(p) ? p.filter(x => x && x.id && x.accion) : []; };
+const union = () => lee('union') || {};              // lo que va de la unión: { panel, pin, clave } mientras se junta y se manda, { canal } hasta que lo copie
+
+// También en la memoria, por si el teléfono no deja guardarlo
+let ultimo = lee('ultimo'); if (ultimo) { const r = L.limpio(ultimo.r); ultimo = r && ultimo.recibido > 0 ? { r, recibido: ultimo.recibido } : null; }
+let red = 'bien', primera = true, vacias = 0, tropiezo = false, oida = null, detalle = false, aviso = null, pintado = {}, version = false, orden = null;
+
+// ── Voz: la del teléfono, y solo suena si arranca con el toque ──
+let suena = null;
+const aro = p => { document.querySelector('.aro circle').style.strokeDashoffset = 100 - p * 100; };
+function calla(entera) {
+  const s = suena;
+  if (!s) return;
+  suena = null; clearInterval(s.guardia); aro(0); despierto(false);
+  try { speechSynthesis.cancel(); } catch (e) {}
+  if (entera && s.alFinal) s.alFinal();
+  pinta();
+}
+// Una propuesta dura más que lo que tarda el teléfono en bloquearse, y al bloquearse se calla
+let vela = null;
+async function despierto(si) {
+  const antes = vela; vela = null;
+  try { if (antes) (await antes).release(); } catch (e) {}
+  if (si && navigator.wakeLock) { const mia = vela = navigator.wakeLock.request('screen'); mia.catch(() => {}); }
+}
+function habla(quien, texto, alFinal) {
+  const sigue = suena && (quien === 'oir' || suena.quien === quien);
+  calla();
+  if (sigue) return;
+  const lista = L.frases(texto);
+  if (!window.speechSynthesis || !lista.length) return di('Aquí no hay voz');
+  const s = suena = { quien, frase: v.frase, alFinal, dichas: 0, quieta: 0, empezo: Date.now(), piezas: [] }, voz = L.mejorVoz(speechSynthesis.getVoices());
+  lista.forEach((f, i) => {
+    const u = new SpeechSynthesisUtterance(f);
+    u.lang = voz ? voz.lang : 'es-MX'; if (voz) u.voice = voz;
+    u.onstart = () => { if (suena === s) { s.dichas = i + 1; aro((i + 1) / lista.length); } };
+    u.onerror = () => { if (suena === s) calla(); };
+    if (i === lista.length - 1) u.onend = () => { if (suena === s) calla(true); };
+    s.piezas.push(u);                 // si nadie las sujeta, el teléfono las olvida a medio leer y nunca avisa que acabó
+    speechSynthesis.speak(u);
+  });
+  // El iPhone a veces la corta y no avisa: si queda muda, el botón vuelve a play
+  s.guardia = setInterval(() => {
+    s.quieta = speechSynthesis.speaking || speechSynthesis.pending ? 0 : s.quieta + 1;
+    if (suena === s && s.quieta > 3 && (s.dichas || Date.now() - s.empezo > 4000)) calla();
+  }, 400);
+  aro(.02); despierto(true); pinta();
+}
+try { speechSynthesis.getVoices(); } catch (e) {}      // el iPhone las carga recién cuando se le piden
+
+let reloj; function di(t) { $('dicho').textContent = t; $('dicho').className = 'ya'; clearTimeout(reloj); reloj = setTimeout(() => { $('dicho').className = ''; }, 2600); }
+
+// ── Hablar con el vigilante ──
+async function llama(datos, url = lee('panel')) {
+  const corte = new AbortController(), t = setTimeout(() => corte.abort(), 25000);
+  if (!L.direccionBuena(url)) return { ok: false, que: 'sin_clave' };
+  try {
+    const r = await fetch(url, { method: 'POST', body: JSON.stringify(datos), keepalive: datos.accion !== 'estado', cache: 'no-store', referrerPolicy: 'no-referrer', signal: corte.signal });
+    return L.lee(r.ok, await r.text());
+  } catch (e) { return { ok: false, que: 'red' }; } finally { clearTimeout(t); }
+}
+// Si el que no contesta es el vigilante, «Sin internet» sería mentira: se mira si nuestro propio sitio abre
+async function hayInternet() {
+  if (navigator.onLine === false) return false;
+  try { return (await fetch('manifest.webmanifest?hay=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(8000) })).ok; } catch (e) { return false; }
+}
+let andando = null, otra = false;
+function pregunta() {
+  if (andando) { otra = true; return andando; }
+  andando = (async () => { do { otra = false; let repite = false; try { repite = await vuelta(); } catch (e) { console.error(e); } if (!repite) primera = false; pinta(); } while (otra); })().finally(() => { andando = null; });
+  return andando;
+}
+// Devuelve true si no le contestaron bien y va a preguntar otra vez en un momento
+async function vuelta() {
+  if (union().clave) await une(union());
+  const clave = lee('clave');
+  if (!clave) return;
+  for (const p of L.porMandar(pendientes(), Date.now())) {
+    const r = await llama(L.mensaje(clave, p));
+    if (r.que === 'sin_clave') break;
+    if (r.que === 'red') continue;                 // uno trabado no frena a los de atrás ni deja sin preguntar el estado
+    pon('pendientes', L.trasMandar(pendientes(), p, r)); pinta();
+  }
+  const r = await llama({ clave, accion: 'estado' }), bueno = r.ok && L.limpio(r);
+  if (bueno) {
+    vacias = 0; tropiezo = false; red = 'bien'; if (!union().clave) aviso = null;
+    pon('ultimo', ultimo = { r: bueno, recibido: Date.now() });
+    pon('pendientes', L.trasEstado(pendientes(), bueno, Date.now()));
+    return false;
+  }
+  if (r.que === 'sin_clave') vacias++; else if (vacias === 1) vacias = 0;
+  if (r.que === 'red' && !await hayInternet()) { red = 'sin'; tropiezo = false; return false; }
+  // Google a veces tropieza una vez: antes de decir que el vigilante no contesta, o que el teléfono ya no está unido, se pregunta de nuevo
+  if (!tropiezo) { tropiezo = true; setTimeout(pregunta, 4000); return true; }
+  if (r.que !== 'sin_clave') red = 'vigilante';
+  return false;
+}
+const desunido = () => vacias > 1;
+
+// ── Unir: la clave la crea este teléfono y se guarda antes de mandar su huella. Si se corta, se repite igual. La de antes sirve hasta que acepten la nueva ──
+const hexa = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+const PIDE = 'Pide en tu chat de la fábrica que abran la entrada. Te llega un correo nuevo: copia su última línea entera, vuelve aquí y toca Pegar.';
+async function une(u) {
+  const huella = hexa(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.clave))), r = await llama({ accion: 'unir', pin: u.pin, huella }, u.panel);
+  if (union().clave !== u.clave) return;                       // mientras viajaba, pegó otro
+  if (r.ok) {
+    pon('clave', u.clave); pon('panel', u.panel); pon('ultimo', ultimo = null); pon('union', r.canal_avisos ? { canal: String(r.canal_avisos) } : null);
+    vacias = 0; aviso = null;
+    try { navigator.storage.persist(); } catch (e) {}
+    return;
+  }
+  if (r.que !== 'negado' && r.que !== 'parar') {
+    aviso = r.que === 'red' && !await hayInternet() ? { color: 'mute', dibujo: 'mute', frase: 'Sin internet', oir: 'Tu teléfono no tiene internet. Apenas vuelva, lo intento de nuevo.' }
+      : { frase: 'No me contestan', oir: 'No me contestaron. Lo intento de nuevo en un rato. Si no pasa nada, vuelve a pegar lo mismo.' };
+    return;
+  }
+  pon('union', { panel: u.panel });                              // ese PIN no se repite solo: gastaría los intentos
+  aviso = r.que === 'negado' ? { frase: 'PIN equivocado', oir: `${r.error || 'Ese PIN no es.'} Copia otra vez la última línea del correo, entera, y pégala.` } : { frase: 'Entrada cerrada', oir: `${r.error || 'La entrada está cerrada.'} ${PIDE}` };
+}
+async function recibe(texto, conBoton) {
+  const s = L.saca(texto), u = union();
+  if (!s.url && !s.pin) { if (conBoton) { aviso = { frase: 'Copia otra vez', oir: 'Eso no es lo que necesito. Abre el correo, copia la última línea entera, vuelve aquí y toca Pegar.' }; pinta(); } return; }
+  const n = { panel: s.url || u.panel, pin: s.pin || u.pin }; $('pegado').value = '';
+  if (n.panel && n.pin) n.clave = u.clave && u.panel === n.panel && u.pin === n.pin ? u.clave : hexa(crypto.getRandomValues(new Uint8Array(32)));
+  if (!pon('union', n) || union().clave !== n.clave) { aviso = { frase: 'No pude guardar', oir: 'Tu teléfono no me deja guardar. Mira si le queda espacio y vuelve a pegar.' }; return pinta(); }
+  if (!n.clave) {
+    aviso = n.panel ? { frase: 'Falta el PIN', oir: 'Ya tengo la dirección. Ahora copia los seis números del correo y pégalos.' } : { frase: 'Falta la dirección', oir: 'Ya tengo los seis números. Ahora copia la dirección que viene en el correo y pégala.' };
+    return pinta();
+  }
+  aviso = { color: 'mute', dibujo: 'espera', frase: 'Un momento', oir: 'Estoy uniendo tu teléfono.' }; primera = true; pinta();
+  await pregunta();
+}
+
+// ── Pintar ──
+const PANTALLAS = {
+  inicio: { color: 'idea', dibujo: 'comparte', frase: 'Ponla en inicio', oir: 'Primero ponla con tus aplicaciones. Toca compartir, el cuadrito con la flecha hacia arriba; si no lo ves, toca antes los tres puntos. Baja y elige Agregar a inicio. Después ábrela desde su icono nuevo, no desde aquí.' },
+  unir: { color: 'idea', dibujo: 'celu', frase: 'Une tu iPhone', oir: 'Abre el correo que te llegó. Copia la última línea entera, la que tiene la dirección y seis números. Vuelve aquí y toca Pegar. Si el teléfono pregunta, toca Pegar otra vez. Si no te llegó ningún correo, pide en tu chat de la fábrica que abran la entrada.' },
+  otra: { color: 'idea', dibujo: 'celu', frase: 'Une tu iPhone', oir: `Tu teléfono ya no está unido. ${PIDE}` },
+  avisos: { color: 'idea', dibujo: 'campana', frase: 'Activa los avisos', oir: 'Tu teléfono ya está unido. Falta que te lleguen los avisos. Toca Copiar. Abre la aplicación ene te efe y, toca el signo más, pega el nombre y acepta. Luego vuelve aquí y toca Listo.' },
+};
+function modo() {
+  if (navigator.standalone === false) return 'inicio';      // en Safari se gastaría el PIN: lo guardado ahí no pasa a la aplicación
+  if (union().canal) return 'avisos';
+  return !lee('clave') || desunido() || union().clave ? 'unir' : 'diario';
+}
+const mira = () => L.vista({ ultimo: ultimo, pendientes: pendientes(), despues: lee('despues'), ahora: Date.now(), red, primera, oida });
+const cambia = (id, k, v) => { const c = id + k; if (pintado[c] !== v) { pintado[c] = v; k === 'html' ? $(id).innerHTML = v : $(id)[k] = v; } };
+function boton(id, b) {
+  const e = $(id);
+  if (b) cambia(id, 'textContent', b.texto);
+  e.classList.toggle('hay', !!b); e.classList.toggle('corre', !!(b && b.corre)); e.setAttribute('aria-disabled', !!(b && b.apagado));
+}
+function gradas(meta) {
+  const alto = Math.max(-1, ...meta.map(c => c.peldano));
+  return '<span id="gradas">' + [0, 1, 2, 3, 4, 5].map(i => {
+    const aqui = meta.filter(c => c.peldano === i), paso = aqui.length > 2 ? 18 : 24;
+    return `<div class="${i <= alto ? 'si' : ''}" style="height:${9 + i * 10}%">${aqui.map((c, j) => `<img src="caras/${c.canal}.png" alt="" style="--x:${-20 + paso * (j - (aqui.length - 1) / 2)}px">`).join('') || (i === 5 ? MONEDA : '')}</div>`;
+  }).join('') + '</span>';
+}
+const filas = meta => '<span id="filas">' + meta.map(c => `<p><img src="caras/${c.canal}.png" alt=""><i style="--p:${c.parte}%"></i><span>${L.numero(c.subs)}/${L.numero(c.pide)}</span></p>`).join('') + '</span>';
+let v = null;
+function pinta() {
+  const m = modo(), d = m === 'diario';
+  v = d ? mira() : { ...PANTALLAS[m === 'unir' && lee('clave') ? 'otra' : m], ...(m === 'unir' && aviso ? { color: 'bad', dibujo: 'bad', ...aviso } : {}) };
+  if (suena && suena.quien === 'oir' && suena.frase !== v.frase) return calla();      // lo que suena y lo que se ve dicen siempre lo mismo
+  document.querySelectorAll('.diario').forEach(e => { e.hidden = !d; });
+  $('entrar').hidden = m !== 'unir'; $('avisar').hidden = m !== 'avisos'; $('listo').setAttribute('aria-disabled', !union().copiado);
+  css.setProperty('--c', `var(--${v.color})`); css.setProperty('--sobre', v.color === 'fix' ? '#0b0b0b' : v.color === 'luego' ? 'light-dark(#c22f30,#ff7a7a)' : '#fff');
+  css.setProperty('--aro', v.color === 'luego' ? 'var(--suave)' : 'var(--c)'); css.setProperty('--boton', v.color === 'bad' || v.color === 'luego' ? 'var(--bad)' : 'var(--idea)');
+  document.body.dataset.color = v.color;
+  cambia('dibujo', 'html', TRAZO[v.dibujo]); cambia('play', 'html', suena ? PARA : TOCA); $('oir').setAttribute('aria-label', suena ? 'Callar' : 'Escuchar'); $('oir').classList.toggle('suena', !!suena);
+  cambia('frase', 'textContent', v.frase); cambia('hora', 'textContent', v.hora || '');
+  if (!d) return;
+  cambia('vistas', 'textContent', v.vistas); cambia('subs', 'textContent', v.subs);
+  cambia('meta', 'html', detalle && v.meta.length ? filas(v.meta) : gradas(v.meta));
+  cambia('cuando', 'textContent', v.proximo.frase);
+  $('cara').hidden = !v.proximo.canal; $('cara0').hidden = !!v.proximo.canal;
+  if (v.proximo.canal) cambia('cara', 'src', `caras/${v.proximo.canal}.png`);
+  const p = v.pedidos[0];
+  $('ped').classList.toggle('hay', !!p && !detalle);
+  if (p) { $('ped').firstElementChild.innerHTML = dibuja(p.dibujo, 3); cambia('pedfrase', 'textContent', p.frase); }
+  boton('no', v.no); boton('si', v.si);
+  if (!$('lista').hidden) pintaLista();
+}
+function pintaLista() {
+  if (!v.pedidos || !v.pedidos.length) return cierra();
+  orden = orden || v.pedidos.slice(0, 3).map(p => p.id);                    // con la lista abierta ninguna fila cambia de sitio bajo el dedo
+  const filas = orden.map(id => v.pedidos.find(p => p.id === id)).filter(Boolean), firma = JSON.stringify([filas, suena && suena.quien]);
+  if ($('lista').dataset.firma === firma) return;
+  $('lista').dataset.firma = firma;
+  $('lista').replaceChildren(...filas.map(p => {
+    const f = document.createElement('div'), oye = document.createElement('button'), bola = document.createElement('span');
+    f.className = 'fila'; bola.className = 'bola'; bola.innerHTML = suena && suena.quien === p.id ? PARA : TOCA;
+    oye.append(bola, p.frase); oye.onclick = () => habla(p.id, p.oir); f.append(oye);
+    if (p.boton) { const b = document.createElement('button'); b.className = 'op' + (p.boton === 'Volver' ? ' corre' : ''); b.textContent = p.boton; b.onclick = () => ({ Abrir: conversa, Deshacer: deshace, Volver: vuelve })[p.boton](p); f.append(b); }
+    return f;
+  }));
+}
+
+// ── Tocar ──
+let abrio = 0;
+const abre = id => { for (const h of ['escribe', 'lista', 'leer']) $(h).hidden = h !== id; $('velo').hidden = false; abrio = Date.now(); orden = null; };
+const cierra = () => { for (const h of ['escribe', 'lista', 'leer', 'velo']) $(h).hidden = true; $('pedido').blur(); };
+// Se guarda antes de decir «Anotado». La espera también queda guardada: si cierra la aplicación en esos cinco segundos, su respuesta no se pierde
+const alVencer = desde => setTimeout(() => { pinta(); pregunta(); }, desde - Date.now() + 30);
+function anota(p, espera) {
+  const todo = { ...p, desde: Date.now() + espera };
+  if (!pon('pendientes', L.agrega(pendientes(), todo))) { di('No se guardó'); return false; }
+  alVencer(todo.desde);
+  pinta();
+  return true;
+}
+let tocado = 0;
+function vuelveAtras(accion, id) {
+  const ahora = Date.now();
+  if (ahora - tocado < 500) return;                         // el segundo golpe de un toque doble no es arrepentirse
+  pon('pendientes', pendientes().filter(p => !(p.accion === accion && p.id === id && p.desde > ahora))); pinta();
+}
+const deshace = p => { tocado = Date.now(); anota({ accion: 'deshacer', id: p.id }, L.ARREPENTIRSE); };
+const vuelve = p => vuelveAtras('deshacer', p.id);
+function copia(texto) {
+  const t = document.createElement('textarea'); t.value = texto; t.style.cssText = 'position:fixed;top:0;opacity:0;user-select:text;-webkit-user-select:text';
+  document.body.append(t); t.select(); t.setSelectionRange(0, texto.length);
+  let bien = false; try { bien = document.execCommand('copy'); } catch (e) {}
+  t.remove();
+  if (bien || !navigator.clipboard) di(bien ? 'Copiado' : 'No pude copiar'); else navigator.clipboard.writeText(texto).then(() => di('Copiado'), () => di('No pude copiar'));
+  return bien;
+}
+function conversa(p) {
+  const url = L.enlaceBueno(ultimo && ultimo.r.proyecto);
+  const bien = copia(p.texto || p.frase);
+  if (!url) return;
+  cierra(); window.open(url, '_blank', 'noopener');
+  if (!bien) return pinta();                                            // lo que dictó no se suelta hasta que esté copiado
+  const d = lee('despues') || {}; pon('despues', { ...d, vistos: [p.id, ...d.vistos || []].slice(0, 20) });
+  pon('pendientes', pendientes().filter(x => !(x.error && x.id === p.id)));
+  pinta();
+}
+function hace(b) {
+  if (!b || !b.hace) return;
+  if (b.hace === 'abrir') { calla(); window.open(b.enlace, '_blank', 'noopener'); return; }
+  if (b.hace === 'despues') { calla(); pon('despues', { ...lee('despues'), aviso: L.avisoDe(ultimo.r), hasta: L.manana(Date.now()) }); return pinta(); }
+  if (b.hace === 'volver') return vuelveAtras('decidir', v.propuesta);
+  if (b.apagado) { if (!suena || suena.quien !== 'oir') { calla(); return escucha(); } $('play').classList.remove('late'); void $('play').offsetWidth; $('play').classList.add('late'); return; }
+  calla(); tocado = Date.now(); anota({ accion: 'decidir', id: v.propuesta, dice: b.hace, texto: `Dije que ${b.hace === 'si' ? 'sí' : 'no'} a la propuesta: ${v.frase}` }, L.ARREPENTIRSE);
+}
+function escucha() { const id = v.propuesta; habla('oir', v.oir, () => { if (id) oida = id; }); }
+$('oir').onclick = escucha;
+$('frase').onclick = () => { $('leer').textContent = v.oir; $('leer').scrollTop = 0; abre('leer'); if (v.propuesta) { oida = v.propuesta; pinta(); } };
+$('meta').onclick = () => { detalle = !detalle; if (detalle) habla('meta', v.oirMeta); else if (suena && suena.quien === 'meta') calla(); pinta(); };
+$('prox').onclick = () => habla('prox', v.proximo.oir);
+$('no').onclick = () => hace(v.no); $('si').onclick = () => hace(v.si);
+$('ped').onclick = () => { abre('lista'); $('lista').dataset.firma = ''; if (v.pedidos[0]) habla(v.pedidos[0].id, v.pedidos[0].oir); pinta(); };
+$('mic').onclick = () => { calla(); abre('escribe'); $('pedido').focus(); };
+$('velo').onclick = () => { if (Date.now() - abrio < 500) return; cierra(); if (suena && suena.quien !== 'oir') calla(); };
+$('pedido').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('escribe').requestSubmit(); } };
+$('escribe').onsubmit = e => {
+  e.preventDefault();
+  const texto = $('pedido').value.trim().replace(/\s+/g, ' ');
+  if (texto.length < 3) return $('pedido').focus();
+  if (texto.length > 600) return di('Dilo más corto');                  // cortarlo callado perdería justo el final
+  if (!anota({ accion: 'pedir', id: L.nuevoId(crypto.getRandomValues(new Uint8Array(4))), texto }, 0)) return;
+  $('pedido').value = ''; cierra(); di('Anotado');
+};
+$('pegar').onclick = async () => {
+  let t = null;
+  try { t = await navigator.clipboard.readText(); } catch (e) {}
+  if (t == null) return $('pegado').focus();               // si no lo deja leer, queda el recuadro para pegar con el dedo
+  recibe(t, true);
+};
+$('pegado').oninput = () => recibe($('pegado').value, false);
+$('copiar').onclick = () => { copia(union().canal); pon('union', { ...union(), copiado: true }); pinta(); };
+$('listo').onclick = () => { if (!union().copiado) return escucha(); calla(); pon('union', null); pinta(); };      // sin copiarlo no le llegaría ningún aviso, y nadie se lo diría
+
+// ── Cuándo pregunta: al abrir, tras cada toque y cada cinco minutos, solo si se está viendo ──
+let ultima = 0;
+$('tel').addEventListener('click', () => { if (Date.now() - ultima > 30000) { ultima = Date.now(); pregunta(); } });
+// Si se va dentro de los cinco segundos ya no se arrepintió: sale en ese momento, y no el día que vuelva a abrir
+function seVa() {
+  calla();
+  const ahora = Date.now(), van = pendientes().filter(p => L.corre(p, ahora));
+  if (!van.length) return;
+  pon('pendientes', pendientes().map(p => L.corre(p, ahora) ? { ...p, desde: ahora } : p));
+  // Derecho, sin esperar a la vuelta que esté en camino: el teléfono la congela. Si se repite al volver, lleva el mismo número
+  for (const p of van) llama(L.mensaje(lee('clave'), p)).then(r => pon('pendientes', L.trasMandar(pendientes(), p, r)));
+}
+function vuelveAMirar() {
+  if (document.hidden) return seVa();
+  if (version && !suena && $('velo').hidden && !$('pedido').value) return location.reload();
+  primera = true; red = navigator.onLine === false ? 'sin' : 'bien'; ultima = Date.now(); pinta(); pregunta();
+  navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+}
+document.addEventListener('visibilitychange', vuelveAMirar);
+addEventListener('pageshow', e => { if (e.persisted) vuelveAMirar(); });
+addEventListener('pagehide', seVa);
+addEventListener('online', () => pregunta()); addEventListener('offline', () => { red = 'sin'; pinta(); });
+setInterval(() => { if (document.hidden) return; pinta(); if (Date.now() - ultima >= 5 * L.MIN) { ultima = Date.now(); pregunta(); } }, 15000);
+
+if (navigator.serviceWorker) {
+  const habia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { version = habia; });      // lo nuevo se estrena la próxima vez que mire, nunca a medio toque
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+for (const p of pendientes()) if (L.corre(p, Date.now())) alVencer(p.desde);      // cerró y volvió a abrir dentro de los cinco segundos
+ultima = Date.now(); pregunta(); pinta();
+}
+</script>
+</body>
+</html>
