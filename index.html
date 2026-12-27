@@ -63,7 +63,7 @@ button:focus-visible{outline:3px solid var(--idea);outline-offset:3px}
 #pie .op{height:min(64px,7.4cqh);border-radius:40px;font-weight:600;font-size:min(22px,2.7cqh);position:relative;overflow:hidden;visibility:hidden;transition:opacity .2s}
 #pie .op.hay{visibility:visible}
 #no{background:var(--off)}#si{background:var(--boton,var(--idea));color:#fff}
-#pie .op[aria-disabled=true],#listo[aria-disabled=true]{opacity:.38}
+#pie .op[aria-disabled=true],#activar[aria-disabled=true]{opacity:.38}
 .corre::after{content:"";position:absolute;inset:auto 0 0;height:6px;background:currentColor;opacity:.75;transform-origin:left;animation:corre 5s linear forwards}
 @keyframes corre{to{transform:scaleX(0)}}
 .late{animation:late .35s 2}
@@ -103,7 +103,7 @@ button:focus-visible{outline:3px solid var(--idea);outline-offset:3px}
   <button class="caja diario" id="ped"><span class="bola"></span><span id="pedfrase"></span></button>
   <div id="pie" class="diario"><button class="op" id="no"></button><button id="mic" aria-label="Pedir algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="op" id="si"></button></div>
   <div class="pila" id="entrar" hidden><textarea id="pegado" aria-label="Pega aquí lo que copiaste del correo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button class="grande" id="pegar">Pegar</button></div>
-  <div class="pila" id="avisar" hidden><button class="grande" id="copiar">Copiar</button><button class="grande dos" id="listo">Listo</button></div>
+  <div class="pila" id="avisar" hidden><button class="grande" id="activar"></button><button class="grande dos" id="luego"></button></div>
 </div>
 <div id="velo" hidden></div>
 <form class="hoja" id="escribe" hidden><textarea id="pedido" enterkeyhint="send" aria-label="Tu pedido" placeholder="Háblame o escribe"></textarea><button class="grande">Enviar</button></form>
@@ -139,7 +139,8 @@ const MONEDA = '<svg viewBox="0 0 24 24" aria-label="Meta"><circle cx="12" cy="1
 const lee = k => { try { return JSON.parse(localStorage.getItem('mf.' + k)); } catch (e) { return null; } };
 const pon = (k, v) => { try { v == null ? localStorage.removeItem('mf.' + k) : localStorage.setItem('mf.' + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const pendientes = () => { const p = lee('pendientes'); return Array.isArray(p) ? p.filter(x => x && x.id && x.accion) : []; };
-const union = () => lee('union') || {};              // lo que va de la unión: { panel, pin, clave } mientras se junta y se manda, { canal } hasta que lo copie
+const union = () => lee('union') || {};              // lo que va de la unión: { panel, pin, clave } mientras se junta y se manda
+if (union().canal) pon('union', null);               // lo dejó la versión de antes, que pedía copiar un canal
 
 // También en la memoria, por si el teléfono no deja guardarlo
 let ultimo = lee('ultimo'); if (ultimo) { const r = L.limpio(ultimo.r); ultimo = r && ultimo.recibido > 0 ? { r, recibido: ultimo.recibido } : null; }
@@ -226,6 +227,7 @@ async function vuelta() {
     vacias = 0; tropiezo = false; red = 'bien'; if (!union().clave) aviso = null;
     pon('ultimo', ultimo = { r: bueno, recibido: Date.now() });
     pon('pendientes', L.trasEstado(pendientes(), bueno, Date.now()));
+    renueva(bueno.avisos);                         // va por su lado: la pantalla no la espera
     return false;
   }
   if (r.que === 'sin_clave') vacias++; else if (vacias === 1) vacias = 0;
@@ -239,13 +241,14 @@ const desunido = () => vacias > 1;
 
 // ── Unir: la clave la crea este teléfono y se guarda antes de mandar su huella. Si se corta, se repite igual. La de antes sirve hasta que acepten la nueva ──
 const hexa = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-const PIDE = 'Pide en tu chat de la fábrica que abran la entrada. Te llega un correo nuevo: copia su última línea entera, vuelve aquí y toca Pegar.';
+const huella = async t => hexa(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const COPIA = 'Deja el dedo sobre el enlace del correo, toca Copiar enlace, vuelve aquí y toca Pegar.', PIDE = `Pide en tu chat de la fábrica que abran la entrada. Te llega un correo nuevo. ${COPIA}`;
 async function une(u) {
-  const huella = hexa(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(u.clave))), r = await llama({ accion: 'unir', pin: u.pin, huella }, u.panel);
+  const r = await llama({ accion: 'unir', pin: u.pin, huella: await huella(u.clave) }, u.panel);
   if (union().clave !== u.clave) return;                       // mientras viajaba, pegó otro
   if (r.ok) {
-    pon('clave', u.clave); pon('panel', u.panel); pon('ultimo', ultimo = null); pon('union', r.canal_avisos ? { canal: String(r.canal_avisos) } : null);
-    vacias = 0; aviso = null;
+    pon('clave', u.clave); pon('panel', u.panel); pon('ultimo', ultimo = null); pon('union', null);
+    vacias = 0; aviso = null; probo = false; if (!ocupado) etapa = ofrece();
     try { navigator.storage.persist(); } catch (e) {}
     return;
   }
@@ -255,33 +258,79 @@ async function une(u) {
     return;
   }
   pon('union', { panel: u.panel });                              // ese PIN no se repite solo: gastaría los intentos
-  aviso = r.que === 'negado' ? { frase: 'PIN equivocado', oir: `${r.error || 'Ese PIN no es.'} Copia otra vez la última línea del correo, entera, y pégala.` } : { frase: 'Entrada cerrada', oir: `${r.error || 'La entrada está cerrada.'} ${PIDE}` };
+  aviso = r.que === 'negado' ? { frase: 'PIN equivocado', oir: `${r.error || 'Ese PIN no es.'} ${COPIA}` } : { frase: 'Entrada cerrada', oir: `${r.error || 'La entrada está cerrada.'} ${PIDE}` };
 }
 async function recibe(texto, conBoton) {
   const s = L.saca(texto), u = union();
-  if (!s.url && !s.pin) { if (conBoton) { aviso = { frase: 'Copia otra vez', oir: 'Eso no es lo que necesito. Abre el correo, copia la última línea entera, vuelve aquí y toca Pegar.' }; pinta(); } return; }
+  if (!s.url && !s.pin) { if (conBoton) { aviso = { frase: 'Copia otra vez', oir: `Eso no es lo que necesito. ${COPIA}` }; pinta(); } return; }
   const n = { panel: s.url || u.panel, pin: s.pin || u.pin }; $('pegado').value = '';
   if (n.panel && n.pin) n.clave = u.clave && u.panel === n.panel && u.pin === n.pin ? u.clave : hexa(crypto.getRandomValues(new Uint8Array(32)));
   if (!pon('union', n) || union().clave !== n.clave) { aviso = { frase: 'No pude guardar', oir: 'Tu teléfono no me deja guardar. Mira si le queda espacio y vuelve a pegar.' }; return pinta(); }
   if (!n.clave) {
-    aviso = n.panel ? { frase: 'Falta el PIN', oir: 'Ya tengo la dirección. Ahora copia los seis números del correo y pégalos.' } : { frase: 'Falta la dirección', oir: 'Ya tengo los seis números. Ahora copia la dirección que viene en el correo y pégala.' };
+    aviso = n.panel ? { frase: 'Falta el PIN', oir: `Ya tengo la dirección, pero le faltan los seis números del final. ${COPIA}` } : { frase: 'Falta la dirección', oir: `Ya tengo los seis números, pero falta la dirección. ${COPIA}` };
     return pinta();
   }
   aviso = { color: 'mute', dibujo: 'espera', frase: 'Un momento', oir: 'Estoy uniendo tu teléfono.' }; primera = true; pinta();
   await pregunta();
 }
 
+// ── Los avisos: el permiso lo da él con un toque, y desde ahí el teléfono se ocupa solo ──
+const puede = 'PushManager' in window && 'Notification' in window && !!navigator.serviceWorker;
+const ofrece = () => puede && L.ofreceAvisos(Notification.permission, lee('luego_avisos'), Date.now()) ? 'ofrece' : null;
+// «etapa»: qué dice esa pantalla, o nada si no toca. Se decide al abrir, para que nunca le quite lo que está tocando
+let etapa = ofrece(), ocupado = false, probo = false;
+const aTiempo = (promesa, ms) => Promise.race([promesa, new Promise((_, no) => setTimeout(no, ms, new Error('tarda')))]);
+// La de antes se da de baja primero: con otra llave el teléfono no dejaría hacer la nueva, y una que Apple ya mató volvería a salir tal cual
+async function suscribe(llave) {
+  const { pushManager } = await navigator.serviceWorker.ready, vieja = await pushManager.getSubscription();
+  if (vieja) await vieja.unsubscribe();
+  return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: L.de64(llave) });
+}
+// Pide la llave, se suscribe y le dice al vigilante adónde mandar. El tope va porque el teléfono a veces no contesta ni que sí ni que no
+async function entrega(mas) {
+  const clave = lee('clave'), r = await llama({ clave, accion: 'avisar' });
+  if (!r.ok) return r;
+  let destino;
+  try { const s = await aTiempo(suscribe(r.llave), 20000); destino = { url: s.endpoint, p256dh: L.a64(s.getKey('p256dh')), auth: L.a64(s.getKey('auth')) }; } catch (e) { return { ok: false, que: 'telefono' }; }
+  return llama({ clave, accion: 'avisar', destino, ...mas });
+}
+async function activa() {
+  if (ocupado) return;
+  ocupado = probo = true; etapa = 'espera';
+  let fin = 'ofrece';                                            // cerró la pregunta sin contestar: se le ofrece igual
+  try {
+    const pide = Notification.requestPermission();                 // antes de cualquier espera: si no, el iPhone lo niega
+    calla(); pinta();
+    const permiso = await aTiempo(pide, L.MIN).catch(() => {
+      pide.then(x => { if (x === 'granted' && etapa === 'ofrece') activa(); }, () => {});      // contestó tarde: su «Permitir» vale igual
+      return Notification.permission;
+    });
+    if (permiso === 'denied') fin = 'negado';
+    if (permiso === 'granted') { const r = await entrega(); fin = L.comoQuedo(r, r.ok || !['red', 'telefono'].includes(r.que) || await hayInternet()); }
+  } catch (e) { fin = 'no_pudo'; }
+  ocupado = false; if (etapa === 'espera') etapa = fin;            // si mientras tanto tocó «Ahora no», no se le vuelve a poner delante
+  pinta();
+}
+// Callada, y como mucho una vez cada vez que abre: el teléfono cambia de dirección sin avisar, y el vigilante borra las que murieron.
+// Con la pantalla de avisos puesta no corre: le dejaría el botón sin responder
+async function renueva(avisos) {
+  if (!puede || ocupado || probo || etapa || Notification.permission !== 'granted') return;
+  ocupado = probo = true;
+  try {
+    const s = await aTiempo(navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()), 20000);
+    if (!s || (await huella(s.endpoint)).slice(0, 12) !== avisos) await entrega({ prueba: false });
+  } catch (e) {} finally { ocupado = false; }
+}
+
 // ── Pintar ──
 const PANTALLAS = {
   inicio: { color: 'idea', dibujo: 'comparte', frase: 'Ponla en inicio', oir: 'Primero ponla con tus aplicaciones. Toca compartir, el cuadrito con la flecha hacia arriba; si no lo ves, toca antes los tres puntos. Baja y elige Agregar a inicio. Después ábrela desde su icono nuevo, no desde aquí.' },
-  unir: { color: 'idea', dibujo: 'celu', frase: 'Une tu iPhone', oir: 'Abre el correo que te llegó. Copia la última línea entera, la que tiene la dirección y seis números. Vuelve aquí y toca Pegar. Si el teléfono pregunta, toca Pegar otra vez. Si no te llegó ningún correo, pide en tu chat de la fábrica que abran la entrada.' },
+  unir: { color: 'idea', dibujo: 'celu', frase: 'Une tu iPhone', oir: 'Abre el correo que te llegó. Deja el dedo sobre el enlace y toca Copiar enlace. Vuelve aquí y toca Pegar. Si el teléfono pregunta, toca Pegar otra vez. Si no te llegó ningún correo, pide en tu chat de la fábrica que abran la entrada.' },
   otra: { color: 'idea', dibujo: 'celu', frase: 'Une tu iPhone', oir: `Tu teléfono ya no está unido. ${PIDE}` },
-  avisos: { color: 'idea', dibujo: 'campana', frase: 'Activa los avisos', oir: 'Tu teléfono ya está unido. Falta que te lleguen los avisos. Toca Copiar. Abre la aplicación ene te efe y, toca el signo más, pega el nombre y acepta. Luego vuelve aquí y toca Listo.' },
 };
 function modo() {
   if (navigator.standalone === false) return 'inicio';      // en Safari se gastaría el PIN: lo guardado ahí no pasa a la aplicación
-  if (union().canal) return 'avisos';
-  return !lee('clave') || desunido() || union().clave ? 'unir' : 'diario';
+  return !lee('clave') || desunido() || union().clave ? 'unir' : etapa ? 'avisos' : 'diario';
 }
 const mira = () => L.vista({ ultimo: ultimo, pendientes: pendientes(), despues: lee('despues'), ahora: Date.now(), red, primera, oida });
 const cambia = (id, k, v) => { const c = id + k; if (pintado[c] !== v) { pintado[c] = v; k === 'html' ? $(id).innerHTML = v : $(id)[k] = v; } };
@@ -301,10 +350,12 @@ const filas = meta => '<span id="filas">' + meta.map(c => `<p><img src="caras/${
 let v = null;
 function pinta() {
   const m = modo(), d = m === 'diario';
-  v = d ? mira() : { ...PANTALLAS[m === 'unir' && lee('clave') ? 'otra' : m], ...(m === 'unir' && aviso ? { color: 'bad', dibujo: 'bad', ...aviso } : {}) };
+  v = d ? mira() : m === 'avisos' ? L.AVISOS[etapa] : { ...PANTALLAS[m === 'unir' && lee('clave') ? 'otra' : m], ...(m === 'unir' && aviso ? { color: 'bad', dibujo: 'bad', ...aviso } : {}) };
   if (suena && suena.quien === 'oir' && suena.frase !== v.frase) return calla();      // lo que suena y lo que se ve dicen siempre lo mismo
   document.querySelectorAll('.diario').forEach(e => { e.hidden = !d; });
-  $('entrar').hidden = m !== 'unir'; $('avisar').hidden = m !== 'avisos'; $('listo').setAttribute('aria-disabled', !union().copiado);
+  $('entrar').hidden = m !== 'unir'; $('avisar').hidden = m !== 'avisos';
+  // Sin botón grande queda su sitio vacío: si el de abajo subiera, un toque de más caería en él
+  if (m === 'avisos') { $('activar').style.visibility = v.activa ? '' : 'hidden'; $('activar').setAttribute('aria-disabled', !!v.ocupada); cambia('activar', 'textContent', v.activa); cambia('luego', 'textContent', v.sale); $('luego').classList.toggle('dos', v.sale !== 'Seguir'); }
   css.setProperty('--c', `var(--${v.color})`); css.setProperty('--sobre', v.color === 'fix' ? '#0b0b0b' : v.color === 'luego' ? 'light-dark(#c22f30,#ff7a7a)' : '#fff');
   css.setProperty('--aro', v.color === 'luego' ? 'var(--suave)' : 'var(--c)'); css.setProperty('--boton', v.color === 'bad' || v.color === 'luego' ? 'var(--bad)' : 'var(--idea)');
   document.body.dataset.color = v.color;
@@ -405,12 +456,17 @@ $('escribe').onsubmit = e => {
 $('pegar').onclick = async () => {
   let t = null;
   try { t = await navigator.clipboard.readText(); } catch (e) {}
-  if (t == null) return $('pegado').focus();               // si no lo deja leer, queda el recuadro para pegar con el dedo
+  if (!t) {                                                // no lo deja leer, o el enlace le llega vacío: queda el recuadro para pegar con el dedo
+    aviso = { color: 'idea', dibujo: 'celu', frase: 'Pega aquí', oir: 'Deja el dedo sobre el recuadro y toca Pegar.' }; pinta();
+    return $('pegado').focus();
+  }
   recibe(t, true);
 };
 $('pegado').oninput = () => recibe($('pegado').value, false);
-$('copiar').onclick = () => { copia(union().canal); pon('union', { ...union(), copiado: true }); pinta(); };
-$('listo').onclick = () => { if (!union().copiado) return escucha(); calla(); pon('union', null); pinta(); };      // sin copiarlo no le llegaría ningún aviso, y nadie se lo diría
+// Lo pegado con el dedo no se escribe en el recuadro: si no, al mover el teléfono le saldría «Deshacer pegar»
+$('pegado').onpaste = e => { const d = e.clipboardData, t = d && (d.getData('text/plain') || d.getData('text/uri-list')); if (t) { e.preventDefault(); recibe(t, true); } };
+$('activar').onclick = activa;
+$('luego').onclick = () => { pon('luego_avisos', Date.now()); etapa = null; calla(); pinta(); };
 
 // ── Cuándo pregunta: al abrir, tras cada toque y cada cinco minutos, solo si se está viendo ──
 let ultima = 0;
@@ -426,7 +482,8 @@ function seVa() {
 }
 function vuelveAMirar() {
   if (document.hidden) return seVa();
-  if (version && !suena && $('velo').hidden && !$('pedido').value) return location.reload();
+  if (version && !suena && !ocupado && $('velo').hidden && !$('pedido').value) return location.reload();
+  probo = false; if (!ocupado) etapa = ofrece();
   primera = true; red = navigator.onLine === false ? 'sin' : 'bien'; ultima = Date.now(); pinta(); pregunta();
   navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
 }
@@ -439,6 +496,7 @@ setInterval(() => { if (document.hidden) return; pinta(); if (Date.now() - ultim
 if (navigator.serviceWorker) {
   const habia = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { version = habia; });      // lo nuevo se estrena la próxima vez que mire, nunca a medio toque
+  navigator.serviceWorker.addEventListener('message', () => { if (!document.hidden) { ultima = Date.now(); pregunta(); } });      // llegó un aviso mientras la mira
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 for (const p of pendientes()) if (L.corre(p, Date.now())) alVencer(p.desde);      // cerró y volvió a abrir dentro de los cinco segundos

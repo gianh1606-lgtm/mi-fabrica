@@ -1,7 +1,7 @@
-// Para que abra sin internet. Solo guarda la pantalla, nunca lo que contesta el vigilante.
+// Para que abra sin internet y para que lleguen los avisos. Solo guarda la pantalla, nunca lo que contesta el vigilante.
 // VERSION sale de los demás archivos: al cambiar cualquiera, la prueba dice cuál poner, y el teléfono la estrena solo.
 'use strict';
-const VERSION = '921a4d1d';
+const VERSION = 'e6470128';
 const CAJA = 'mi-fabrica-' + VERSION, AQUI = new URL('./', location.href);
 const ARCHIVOS = ['index.html', 'logica.js', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'caras/llamastro.png', 'caras/soplon.png', 'caras/tribunal.png'];
 
@@ -24,8 +24,27 @@ async function sirve(pedido, archivo) {
   return await (await caches.open(CAJA)).match(new URL(archivo, AQUI)) || fetch(pedido);
 }
 
+// Desde iOS 18.4 el aviso lo enseña el propio teléfono y esto ni corre; en uno más viejo, o si le llega igual, lo enseña esto con lo mismo.
+// Pase lo que pase se enseña algo: al que recibe un aviso y se lo calla, Apple le quita el permiso
+async function avisa(datos) {
+  let a = null;
+  try { a = datos.json().notification; } catch (e) {}    // llegó vacío o roto
+  const dice = (x, si_no) => typeof x === 'string' && x.trim() ? x : si_no, { title, body } = a || {};
+  await self.registration.showNotification(dice(title, 'Mi fábrica'), { body: dice(body, 'Ábrela para ver qué pasa'), icon: new URL('iconos/192.png', AQUI).href, lang: 'es' });
+  for (const c of await nuestras()) c.postMessage('mira');      // si la está mirando, que no siga viendo «Todo bien» debajo del aviso
+}
+// En el mismo sitio vive otra aplicación: solo cuentan las ventanas nuestras
+const nuestras = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => c.url.startsWith(AQUI.href));
+async function abre() {
+  const [abierta] = await nuestras();
+  if (abierta) try { return await abierta.focus(); } catch (e) {}
+  return self.clients.openWindow(AQUI.href);
+}
+
 self.addEventListener('install', e => e.waitUntil(guarda()));
 self.addEventListener('activate', e => e.waitUntil(limpia()));
+self.addEventListener('push', e => e.waitUntil(avisa(e.data)));
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(abre()); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== AQUI.origin || !u.pathname.startsWith(AQUI.pathname)) return;

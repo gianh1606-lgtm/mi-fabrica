@@ -56,7 +56,7 @@ const Logica = (() => {
     const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta);
     return { ...r, mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
       meta: meta && { canales: objetos(meta.canales), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
-      propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
+      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
   }
   const SITIOS = ['tiktok.com', 'facebook.com', 'youtube.com', 'claude.ai', 'elevenlabs.io', 'github.com'];
   function enlaceBueno(e) {
@@ -65,6 +65,29 @@ const Logica = (() => {
       return u.protocol === 'https:' && !u.username && !u.port && SITIOS.some(s => u.hostname === s || u.hostname.endsWith('.' + s)) ? u.href : null;
     } catch (x) { return null; }
   }
+
+  // ── Los avisos que llegan al teléfono ──
+  // Se ofrecen si nunca contestó y no dijo «Ahora no» hace poco. Un «Ahora no» que está en el futuro es de un reloj que se corrigió: no cuenta
+  const ofreceAvisos = (permiso, dijoLuego, ahora) => permiso === 'default' && !(ahora >= dijoLuego && ahora - dijoLuego < 3 * DIA);
+  const REPITE = 'Toca Activar otra vez. Si sigue igual, toca Ahora no: lo intento solo la próxima vez que abras.';
+  const pantalla = (frase, oir, mas) => ({ color: 'idea', dibujo: 'campana', frase, oir, activa: null, sale: 'Ahora no', ...mas });
+  // «activa» es lo que dice el botón grande, si hay; «sale», el que lleva a la pantalla principal
+  const AVISOS = {
+    ofrece: pantalla('Activa los avisos', 'Falta un toque para que te lleguen los avisos. Toca Activar y, cuando tu teléfono pregunte, toca Permitir.', { activa: 'Activar' }),
+    espera: pantalla('Activa los avisos', 'Si tu teléfono pregunta, toca Permitir. Lo demás lo hago yo.', { activa: 'Un momento', ocupada: true }),
+    listo: pantalla('Avisos activados', 'Listo. Te acabo de mandar uno de prueba.', { color: 'ok', dibujo: 'ok', sale: 'Seguir' }),
+    sin_prueba: pantalla('Falta comprobar', 'Ya diste permiso, pero el aviso de prueba no salió. Si el próximo tampoco sale, te llega al correo.', { color: 'fix', sale: 'Seguir' }),
+    negado: pantalla('Avisos apagados', 'Tu teléfono no me deja mandarte avisos. Para prenderlos, abre Ajustes, entra a Notificaciones, busca Mi fábrica y permite las notificaciones. Cuando vuelvas a abrirme, lo demás lo hago yo.', { color: 'mute' }),
+    sin_internet: pantalla('Sin internet', 'Ya diste permiso, pero tu teléfono no tiene internet. Cuando vuelva, toca Activar. Si ya no ves el botón, lo hago yo solo.', { color: 'mute', dibujo: 'mute', activa: 'Activar' }),
+    no_contesta: pantalla('No me contestan', `Ya diste permiso, pero el vigilante no me contestó. ${REPITE}`, { color: 'bad', dibujo: 'bad', activa: 'Activar' }),
+    no_sabe: pantalla('Todavía no puedo', 'Ya diste permiso, pero el vigilante todavía no puede mandarte avisos. Toca Ahora no. Cuando pueda, los activo solo.', { color: 'mute', dibujo: 'reloj' }),
+    no_pudo: pantalla('No se pudo', `Ya diste permiso, pero algo no terminó bien. ${REPITE}`, { color: 'bad', dibujo: 'bad', activa: 'Activar' }),
+  };
+  // En qué quedó «Activar» con el permiso ya dado. Un vigilante que no conoce esto contesta vacío, igual que a una clave mala: si de verdad es la clave, lo dice el estado
+  const comoQuedo = (r, hayInternet) => r.ok ? r.llego ? 'listo' : 'sin_prueba' : !hayInternet ? 'sin_internet' : r.que === 'red' ? 'no_contesta' : r.que === 'sin_clave' || r.que === 'negado' ? 'no_sabe' : 'no_pudo';
+  // Las llaves viajan en base64 de direcciones, sin los «=» del final
+  const a64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const de64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 
   // ── Leer en voz alta ──
   // El iPhone corta lo muy largo y a veces ni avisa: va por frases, y ninguna pasa del tope
@@ -193,6 +216,6 @@ const Logica = (() => {
     return v;
   }
 
-  return { ARREPENTIRSE, CANALES, DIA, HORA, MIN, agrega, avisoDe, corre, cuando, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, pedidos, porMandar, saca, trasEstado, trasMandar, vista };
+  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, avisoDe, comoQuedo, corre, cuando, de64, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, trasEstado, trasMandar, vista };
 })();
 if (typeof module !== 'undefined') module.exports = Logica;
