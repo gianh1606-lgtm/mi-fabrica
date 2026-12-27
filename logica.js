@@ -172,9 +172,9 @@ const Logica = (() => {
   }
   function oirGris(frase, r, ahora) {
     if (frase === 'Un momento') return 'Estoy preguntando cómo va todo. Dame un segundo.';
-    if (frase === 'Sin noticias') return 'Hace más de ocho horas que la fábrica no da señales. Los videos que ya estaban listos salen igual. Prefiero decirte esto antes que un todo bien que no sea verdad.';
+    if (frase === 'Sin noticias') return r && r.frase === frase ? r.oir : 'Hace más de ocho horas que la fábrica no da señales. Los videos que ya estaban listos salen igual. Prefiero decirte esto antes que un todo bien que no sea verdad.';
     const antes = r ? `Lo último que supe, ${horaDicha(r.hora, ahora)}, fue esto. ${r.oir}` : 'Todavía no tengo nada guardado.';
-    return (frase === 'Sin internet' ? 'Tu teléfono no tiene internet. ' : 'El vigilante no contesta. Los videos que ya estaban listos salen igual. Si mañana sigue así, dilo en tu chat de la fábrica. ') + antes;
+    return (frase === 'Sin internet' ? 'Tu teléfono no tiene internet. ' : `El vigilante no contesta. ${r && r.frase === 'Sin noticias' ? '' : 'Los videos que ya estaban listos salen igual. '}Si mañana sigue así, dilo en tu chat de la fábrica. `) + antes;
   }
   // Con lo que se oye adentro: dos problemas pueden llevar la misma frase, y «Después» no debe tapar al segundo
   const avisoDe = r => `${r.frase}|${r.enlace || ''}|${r.oir}`;

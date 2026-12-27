@@ -1,7 +1,7 @@
 // Para que abra sin internet y para que lleguen los avisos. Solo guarda la pantalla, nunca lo que contesta el vigilante.
 // VERSION sale de los demás archivos: al cambiar cualquiera, la prueba dice cuál poner, y el teléfono la estrena solo.
 'use strict';
-const VERSION = 'e6470128';
+const VERSION = '138c8f26';
 const CAJA = 'mi-fabrica-' + VERSION, AQUI = new URL('./', location.href);
 const ARCHIVOS = ['index.html', 'logica.js', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'caras/llamastro.png', 'caras/soplon.png', 'caras/tribunal.png'];
 
