@@ -1,9 +1,9 @@
 // Para que abra sin internet y para que lleguen los avisos. Solo guarda la pantalla, nunca lo que contesta el vigilante.
 // VERSION sale de los demás archivos: al cambiar cualquiera, la prueba dice cuál poner, y el teléfono la estrena solo.
 'use strict';
-const VERSION = 'd635e288';
+const VERSION = 'c5e1232a';
 const CAJA = 'mi-fabrica-' + VERSION, AQUI = new URL('./', location.href);
-const ARCHIVOS = ['index.html', 'logica.js', 'oido.js', 'charla.js', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'caras/llamastro.png', 'caras/soplon.png', 'caras/tribunal.png'];
+const ARCHIVOS = ['index.html', 'logica.js', 'oido.js', 'charla.js', 'orbe.js', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'caras/llamastro.png', 'caras/soplon.png', 'caras/tribunal.png'];
 
 // Con la versión en la dirección, el sitio no puede dar un archivo viejo que se quede guardado como si fuera el nuevo
 async function guarda() {

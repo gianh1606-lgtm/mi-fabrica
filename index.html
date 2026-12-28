@@ -60,6 +60,7 @@ img{-webkit-user-drag:none;border-radius:50%}
   background:radial-gradient(31rem 29rem at 50% calc(var(--arriba) + 13.8rem),light-dark(color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 34%,transparent)),transparent 76%)}
 
 /* ───────── páginas: el dedo las mueve, el círculo se queda ───────── */
+#luces{position:absolute;inset:0;pointer-events:none;-webkit-mask:linear-gradient(#0000,#0003 3.4rem,#000a 7rem,#000 12rem);mask:linear-gradient(#0000,#0003 3.4rem,#000a 7rem,#000 12rem)}
 #hoja{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,100cqw);grid-template-rows:100cqh;
   overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:none;touch-action:pan-x;scrollbar-width:none}
 #hoja::-webkit-scrollbar{display:none}
@@ -133,7 +134,7 @@ button:active>.ro{scale:.92;transition:scale .1s}
 
 /* la carrera a la moneda */
 .carrera{height:15rem;padding:1.4rem 1.6rem;display:grid;grid-template-columns:1fr 5.8rem;gap:1.2rem;margin-bottom:1.4rem}
-.carril{display:block;width:100%;position:relative;height:4.06rem;--x:calc((100cqw - 21rem + 1.2rem)*0 + (24rem)*var(--v))}
+.carril{display:block;width:100%;position:relative;height:4.06rem;--x:calc((25rem - 1.25rem*var(--l,3))*var(--v))}
 .carril::before{content:"";position:absolute;left:0;right:0;top:50%;height:.44rem;translate:0 -50%;background:radial-gradient(circle at 50% 50%,var(--riel) .21rem,transparent .24rem) 100% 0/1.2rem .44rem}
 .carril .hecho{position:absolute;left:0;top:50%;height:.8rem;translate:0 -50%;border-radius:.4rem;background:var(--verde);width:calc(1.8rem + var(--x))}
 .corre{position:absolute;left:0;top:.23rem;translate:var(--x);display:flex;align-items:center;--t:3.6rem}
@@ -160,18 +161,32 @@ button:active>.ro{scale:.92;transition:scale .1s}
 .gente .cifra{font-size:4.4rem} .gente .mas{position:static;align-self:flex-start;margin:0 0 0 -.3rem;font-size:2.2rem;font-weight:800;line-height:1;text-box:trim-both cap alphabetic}
 .gente .que{margin:0;font-size:2rem;text-box:trim-both cap alphabetic}
 .dias{height:9.2rem;display:flex;margin-bottom:1.4rem}
+/* dos días no hacen una fila de barras: van echados, uno sobre otro, con su número al lado */
+.dias.duo{flex-direction:column;height:9.6rem;margin-bottom:1rem} .dias.duo button{flex:1;width:100%;height:auto;justify-content:flex-start;align-items:center;gap:1.1rem;padding:0 .4rem}
+.dias.duo span{width:5rem;font-size:1.8rem;font-weight:700;color:var(--gris);line-height:1}
+.dias.duo i{width:max(2.2rem,(100% - 7.6rem - 1.5rem*var(--l))*var(--v));height:2.2rem;border-radius:1.1rem;transform-origin:0 50%}
+.dias.duo b{font-size:2.6rem;font-weight:800;letter-spacing:-.035em;line-height:1;transition:opacity .2s}
+.dias.duo .hueco i{width:.8rem;height:.8rem} .dias.duo .hueco.hoy i{width:2.2rem;height:2.2rem}
 .dias button{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center}
-.dias i{display:block;width:1.8rem;height:max(.6rem,100%*var(--v));border-radius:.9rem;background:var(--riel);transform-origin:50% 100%;transition:background-color .2s,opacity .2s}
+.dias i{display:block;flex:none;width:min(100% - .7rem,4.6rem);height:max(.8rem,100%*var(--v));border-radius:min(.35*(39.8rem/var(--n)),1.5rem);background:var(--riel);transform-origin:50% 100%;transition:background-color .2s,opacity .2s}
 .dias .ayer i{background:color-mix(in srgb,var(--c) 42%,var(--riel))}
 .dias .hoy i{background:var(--c)}
-.dias .falta i{height:3.6rem;background:none;border:.25rem dashed var(--c)}
+.dias .hueco i{width:.8rem;height:.8rem;border-radius:50%;background:var(--riel);opacity:.75}
+.dias .hueco.hoy i{background:none;opacity:1;width:min(100% - .7rem,2.4rem);height:2.4rem;box-shadow:inset 0 0 0 .25rem color-mix(in srgb,var(--c) 60%,transparent)}
 .dias:has(.toca) i{opacity:.4} .dias .toca i{opacity:1;background:var(--tinta)}
 .nueva .dias i{animation:crece .52s calc(var(--i)*13ms) var(--suave) backwards} @keyframes crece{from{transform:scaleY(.02)}}
+.nueva .dias.duo i{animation-name:estira} @keyframes estira{from{transform:scaleX(.05)}}
 .nueva .carril .corre{animation:corre .7s .08s var(--suave) backwards} @keyframes corre{from{translate:0}}
 .nueva .carril .hecho{animation:hecho .7s .08s var(--suave) backwards} @keyframes hecho{from{width:1.8rem}}
 .caras{display:grid;grid-template-columns:repeat(3,1fr);height:15rem;align-items:center;margin-bottom:1.4rem;--t:6.6rem}
 .caras button{display:flex;flex-direction:column;align-items:center;gap:1.4rem}
 .caras b{font-size:2.8rem;font-weight:800;letter-spacing:-.035em;line-height:1;text-box:trim-both cap alphabetic}
+.sobra .alto{height:27.6rem} .sobra.sin-gente .alto{height:25rem}
+.sobra .caras{height:21rem;--t:9.6rem;margin-bottom:1.6rem} .sobra .caras b:not(.solo){font-size:3.6rem} .sobra .caras button{gap:1.8rem}
+.sobra.sin-gente .caras{height:23.4rem;--t:10.4rem}
+.sobra .fila{height:11.4rem;gap:2rem} .sobra .fila .mira{--t:7.4rem} .sobra .fila .corona{width:4rem;height:4rem;left:-1.2rem;top:-1.7rem} .sobra .fila>b{font-size:3.2rem} .sobra .titulito{font-size:1.9rem;-webkit-line-clamp:3} .sobra .nombre{font-size:2.8rem}
+.sin-mejor .caras{height:19rem;--t:8.6rem} .sin-mejor .caras b:not(.solo){font-size:3.4rem} .sobra.sin-mejor .caras{height:26rem;--t:11rem} .caras b.solo{font-size:2rem;color:var(--gris);letter-spacing:-.02em}
+.nombre{flex:1;font-size:2.5rem;font-weight:800;letter-spacing:-.028em;line-height:1;white-space:nowrap}
 .corona{position:absolute;left:-1rem;top:-1.4rem;width:3.4rem;height:3.4rem;rotate:-24deg;fill:var(--oro);stroke:var(--carta);stroke-width:2.4;paint-order:stroke;stroke-linejoin:round;z-index:1}
 .titulito{flex:1;font-size:1.7rem;line-height:1.24;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
 .fila>b{font-size:2.6rem;font-weight:800;letter-spacing:-.035em;line-height:1}
@@ -192,12 +207,12 @@ button:active>.ro{scale:.92;transition:scale .1s}
 .cuenta>b{font-size:2.7rem;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
 
 /* ───────── los nombres de abajo, como los modos de la cámara ───────── */
-#tira{position:absolute;inset-inline:0;margin:auto;width:39.8rem;padding:0 1.3rem;bottom:calc(var(--abajo) + 8.6rem);height:4.6rem;display:flex;justify-content:space-between;z-index:4;transition:opacity .2s,visibility 0s}
-.marca{position:absolute;left:0;top:0;height:100%;border-radius:2.3rem;overflow:hidden}
+#tira{position:absolute;inset-inline:0;bottom:calc(var(--abajo) + 8.6rem);height:max(4.7rem,44px);display:flex;justify-content:center;gap:clamp(0rem,(100% - 42.6rem)/6,.7rem);z-index:4;transition:opacity .2s,visibility 0s}
+.marca{position:absolute;left:0;top:0;height:100%;border-radius:2.4rem;overflow:hidden}
 .marca i{position:absolute;inset:0;background:var(--c);opacity:0}
-#tira button{position:relative;height:100%;font-size:1.65rem;font-weight:700;letter-spacing:-.015em;color:color-mix(in srgb,var(--sobre,var(--tinta)) calc(var(--a,0)*100%),var(--gris))}
-#tira button::before{content:"";position:absolute;inset:-.6rem -1.200rem -.5rem}
-#tira .aviso::after{content:"";position:absolute;opacity:calc(1 - var(--a,0)*1.5);right:-1.200rem;top:.3rem;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--oro);box-shadow:0 0 0 .3rem var(--fondo)}
+#tira button{position:relative;height:100%;padding:0 1.15rem;white-space:nowrap;font-size:1.6rem;font-weight:700;letter-spacing:-.015em;color:color-mix(in srgb,var(--sobre,var(--tinta)) calc(var(--a,0)*100%),var(--gris))}
+#tira button::before{content:"";position:absolute;inset:-.5rem 0}
+#tira .aviso::after{content:"";position:absolute;opacity:calc(1 - var(--a,0)*1.5);right:.1rem;top:.4rem;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--oro);box-shadow:0 0 0 .3rem var(--fondo)}
 #tira .aviso.malo::after{background:var(--rojo)}
 
 /* ───────── hablar: una sola pieza que se estira y se encoge ───────── */
@@ -226,11 +241,11 @@ button:active>.ro{scale:.92;transition:scale .1s}
 
 /* la conversación */
 #charla{background:light-dark(#f2f2f4f2,#0b0b0bf0);-webkit-backdrop-filter:blur(3rem) saturate(1.4);backdrop-filter:blur(3rem) saturate(1.4)}
-.aliento{position:absolute;inset-inline:-14rem;bottom:-27rem;height:62rem;background:radial-gradient(closest-side,light-dark(color-mix(in srgb,var(--azul) 45%,transparent),color-mix(in srgb,var(--azul) 72%,transparent)),transparent);opacity:0;transform:scale(calc(.86 + var(--n,.4)*.2));transition:opacity .5s;pointer-events:none}
-[data-voz=oye] .aliento{opacity:1}
-.hilo{position:absolute;inset:0;bottom:calc(var(--abajo) + 8.6rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+#orbe{position:absolute;left:50%;bottom:calc(var(--abajo) + 5.8rem);width:32.4rem;height:32.4rem;margin-left:-16.2rem;pointer-events:none;transform-origin:50% 84%;transition:transform .5s var(--suave),opacity .25s}
+[data-largo] #orbe{transform:scale(.4)} [data-voz=escribe] #orbe,[data-voz=escribe] #orbe *{opacity:0!important}
+.hilo{position:absolute;inset:0;bottom:calc(var(--abajo) + 32.4rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
   -webkit-mask:linear-gradient(#0000 calc(var(--arriba) - 1rem),#000 calc(var(--arriba) + 2rem),#000 calc(100% - 3rem),#0000);mask:linear-gradient(#0000 calc(var(--arriba) - 1rem),#000 calc(var(--arriba) + 2rem),#000 calc(100% - 3rem),#0000)}
-.hilo::-webkit-scrollbar{display:none}
+.hilo::-webkit-scrollbar{display:none} [data-largo] .hilo{bottom:calc(var(--abajo) + 20.4rem)} [data-voz=escribe] .hilo{bottom:calc(var(--abajo) + 8.6rem)}
 .turno{min-height:100%;padding:calc(var(--arriba) + 4.4rem) 2.4rem 3rem;position:relative}
 .vivo{font-size:4.6rem;font-weight:800;letter-spacing:-.038em;line-height:1.09;transform-origin:100% 0}
 .vivo.espera{color:var(--gris)} .vivo span{animation:nace .22s ease-out backwards} .vivo .duda{opacity:.5}
@@ -254,22 +269,23 @@ button:active>.ro{scale:.92;transition:scale .1s}
 
 /* ver el video antes de que salga */
 #visor{background:#000;color:#fff;--tinta:#f2f2f2;--gris:#b9b9be;--boton:#ffffff26;--carta:#1b1b1d;overflow:hidden}
-.ambiente{position:absolute;inset:0;background:radial-gradient(40rem 52rem at 50% 32rem,color-mix(in srgb,var(--c) 46%,#000),#000 88%)}
-.cuadro{position:absolute;top:calc(var(--arriba) + 1.8rem);left:50%;width:29.4rem;height:52.2rem;margin-left:-14.7rem;border-radius:3rem;overflow:hidden;background:#000;box-shadow:0 2.4rem 6rem #0008}
-.cuadro{background:linear-gradient(#fff3,#fff0 40%,#0000 55%,#0005) var(--c);transition:background-color .3s}
-.escena{position:absolute;inset:0;width:100%;height:100%;fill:#fff;stroke:none;opacity:.2} .escena .rueda,.escena .flota,.escena .brilla{animation:gira 14s linear infinite paused;transform-box:fill-box;transform-origin:50% 50%} .escena .flota{animation:flota 3s ease-in-out infinite alternate paused} .escena .brilla{animation:brilla 1.1s ease-in-out infinite alternate paused;animation-delay:calc(var(--n,0)*-.4s)} [data-visor=corre] .escena *{animation-play-state:running!important}
+.ambiente{position:absolute;inset:0;background:radial-gradient(44rem 50rem at 50% 15rem,color-mix(in srgb,var(--c) 62%,#000),#000 92%);transition:opacity .3s}
+.escena{position:absolute;inset:0 0 auto;width:100%;height:52rem;fill:#fff;stroke:none;opacity:.1;-webkit-mask:linear-gradient(#0000,#000 9rem,#000 45%,#0000 88%);mask:linear-gradient(#0000,#000 9rem,#000 45%,#0000 88%)}
+.escena .rueda{animation:gira 40s linear infinite} .escena .flota{animation:flota 5s ease-in-out infinite alternate} .escena .brilla{animation:brilla 1.8s ease-in-out infinite alternate;animation-delay:calc(var(--n,0)*-.4s)}
+.escena *{transform-box:fill-box;transform-origin:50% 50%} #app:not([data-visor]) .escena *{animation:none}
 @keyframes flota{to{transform:translate(-1.4rem,1rem) rotate(-6deg)}} @keyframes brilla{to{opacity:.25;transform:scale(.6)}}
-.cuadro .ro{position:absolute;left:50%;top:50%;--t:21rem;translate:-50% -54%;box-shadow:0 0 0 .7rem #ffffff40,0 2rem 5rem #0006;overflow:clip} .cuadro img{scale:var(--z,1)}
-[data-visor=corre] .cuadro .ro{animation:actua 1.15s ease-in-out infinite alternate} @keyframes actua{from{transform:rotate(-3deg) translateY(.5rem)}to{transform:rotate(3deg) translateY(-.6rem) scale(1.03)}}
-.dale{position:absolute;inset:0;width:100%} .dale span{position:absolute;left:50%;top:50%;margin:3.4rem 0 0 3.6rem;width:7.6rem;height:7.6rem;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 .8rem 2.4rem #0004;transition:opacity .2s,scale .4s var(--vivo)} .dale .i{width:3.6rem;height:3.6rem} .dale:active span{scale:.92}
-[data-visor=corre] .dale span{opacity:0;scale:.7}
-.donde-salio{position:absolute;inset:auto 1.800rem 2rem;display:grid;gap:.8rem} .donde-salio span{display:flex;justify-content:space-between;align-items:center;height:4.200rem;padding:0 1.600rem;border-radius:2.100rem;background:var(--c);font-size:1.800rem;font-weight:700} .donde-salio .i{width:2rem;height:2rem;stroke-width:3.600}
-.avance{position:absolute;inset:auto 2rem 1.8rem;height:.5rem;border-radius:.3rem;background:#ffffff40;overflow:hidden} .avance i{display:block;height:100%;width:100%;border-radius:inherit;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
-.programa{position:absolute;inset-inline:1.6rem;top:calc(var(--arriba) + 62.200rem);display:flex;justify-content:space-between;--t:5.6rem}
-.programa button{width:7.4rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.9rem;color:var(--gris);font-size:1.6rem;font-weight:700;letter-spacing:-.01em;line-height:1.15;opacity:.62;transition:opacity .2s}
-.programa .este{opacity:1;color:#fff} .programa .este .ro{box-shadow:0 0 0 .3rem #000,0 0 0 .6rem #fff}
-.programa .ya{box-shadow:0 0 0 .25rem #1a1a1a}
-.lema{position:absolute;inset-inline:0;top:calc(var(--arriba) + 56.6rem);text-align:center;font-size:3.6rem;font-weight:800;letter-spacing:-.028em;line-height:1}
+#visor{--mas:0rem} #visor.pocos{--mas:5rem} #visor.uno{--mas:9rem} #visor.uno .grande{margin-top:7rem} #visor.uno .lema,#visor.uno .lee-titulo{margin-top:7rem} #visor.uno .programa{display:none}
+[data-visor]:not([data-charla]) #voz{background:#f0f0f0;color:#0c0c0c}
+.grande{display:block;position:absolute;left:50%;top:calc(var(--arriba) + 2.2rem);translate:-50% 0;--t:calc(20rem + var(--mas));border-radius:50%} .grande .ro{box-shadow:0 0 0 .6rem #ffffff2e,0 2rem 5rem #0007}
+.grande .ro .aro{inset:-1.5rem;width:calc(100% + 3rem);height:calc(100% + 3rem);stroke:#fff;stroke-width:5}
+.grande .chapa{right:-.6rem;bottom:-.4rem;background:#fff;color:#111;box-shadow:0 .6rem 2rem #0005} .grande .habla~.chapa .p1{display:none} .grande .habla~.chapa .p2{display:block}
+.lema{position:absolute;inset-inline:0;top:calc(var(--arriba) + 25.8rem + var(--mas));display:flex;justify-content:center;align-items:center;gap:1.2rem;font-size:4.6rem;font-weight:800;letter-spacing:-.038em;line-height:1;white-space:nowrap}
+.lema .ya{position:static;width:3.6rem;height:3.6rem;box-shadow:none} .lema .ya .i{width:2.2rem;height:2.2rem}
+.lee-titulo{position:absolute;inset-inline:3rem;top:calc(var(--arriba) + 31.8rem + var(--mas));height:5.6rem;font-size:2.1rem;font-weight:600;line-height:1.28;text-align:center;text-wrap:balance;color:#ffffffd0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.programa{position:absolute;left:50%;translate:-50% 0;width:39.8rem;top:calc(var(--arriba) + 39.4rem + var(--mas));padding:.6rem;border-radius:2.6rem;background:#ffffff17;--t:4.6rem}
+.programa button{display:flex;align-items:center;gap:1.6rem;width:100%;height:max(5.6rem,44px);padding:0 1.6rem 0 1rem;border-radius:2.1rem;font-size:2.4rem;font-weight:800;letter-spacing:-.028em;line-height:1;transition:background-color .2s}
+.programa .este{background:#ffffff26} .programa button span:nth-child(2){flex:1}
+.programa .ya{position:static;width:2.6rem;height:2.6rem;box-shadow:none} .programa .ya .i{width:1.6rem;height:1.6rem}
 
 /* ───────── cuando todavía no hay datos ───────── */
 .hueso{display:inline-block;background:var(--hueso);color:transparent!important;border-radius:1.2rem;animation:respira 1.3s ease-in-out infinite alternate} @keyframes respira{to{opacity:.45}}
@@ -299,13 +315,12 @@ button:active>.ro{scale:.92;transition:scale .1s}
 .toques{display:flex;margin-top:2.4rem;height:5.8rem} .toques .pildora{flex:none;padding:0 2.8rem;background:var(--azul);color:#fff;font-size:2.1rem}
 .hablame.nuevo svg{color:var(--oro)}
 .fila.muchos .cuando{font-size:2.4rem} .fila.muchos .salio{--t:3.2rem;gap:.9rem}
-.cuadro .lee-titulo{position:absolute;inset:auto 1.8rem 2.4rem;font-size:2.1rem;font-weight:800;line-height:1.2;text-align:center;text-wrap:balance}
-.dias:not(:has([data-hay])) i{opacity:.55}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="oir" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6a1.300 1.300 0 0 0 2 1.100l10.400-6.800a1.300 1.300 0 0 0 0-2.200L9.500 4.100a1.300 1.300 0 0 0-2 1.100Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="voz-sale" viewBox="0 0 24 24"><path d="M3.400 9.300v5.400a1 1 0 0 0 1 1h2.900l4.600 3.900a.9.9 0 0 0 1.500-.7V5.100a.9.9 0 0 0-1.500-.7L7.300 8.300H4.400a1 1 0 0 0-1 1Z" fill="currentColor" stroke="none"/><path d="M16.500 9a4.600 4.600 0 0 1 0 6M19.200 6.400a8.200 8.200 0 0 1 0 11.200" stroke-width="2.300"/></symbol>
   <symbol id="pausa" viewBox="0 0 24 24"><path d="M8 5.800v12.400M16 5.800v12.400" stroke-width="4.600"/></symbol>
   <symbol id="mic" viewBox="0 0 24 24"><rect x="8.200" y="1.800" width="7.600" height="13" rx="3.800" fill="currentColor" stroke="none"/><path d="M4.900 11.300a7.100 7.100 0 0 0 14.200 0M12 18.600V22M8.600 22h6.800" stroke-width="2.100"/></symbol>
   <symbol id="sube" viewBox="0 0 24 24"><path d="M12 19.500V4.800M5.400 11.200 12 4.600l6.600 6.600"/></symbol>
@@ -327,16 +342,17 @@ button:active>.ro{scale:.92;transition:scale .1s}
   <div id="hoja"><div class="cabina"><button id="disco" aria-label="Escuchar"></button></div></div>
   <nav id="tira" aria-label="Páginas"></nav>
 
-  <section id="visor" class="encima" aria-label="El video antes de salir">
+  <section id="visor" class="encima" aria-label="Los videos de hoy y los que siguen">
     <div class="ambiente"></div>
-    <div class="cuadro"><svg class="escena" viewBox="0 0 294 522" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><span class="ro"><img alt=""></span><button class="dale" aria-label="Ver"><span><svg class="i"><use href="#oir"/></svg></span></button><p class="lee-titulo"></p></div>
-    <p class="lema"></p>
+    <svg class="escena" viewBox="0 0 294 522" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
+    <button class="grande" aria-label="Escuchar"><span class="ro"><img alt=""></span><span class="chapa oir"><svg class="i p1" aria-hidden="true"><use href="#voz-sale"/></svg><svg class="i p2" aria-hidden="true"><use href="#pausa"/></svg></span></button>
+    <p class="lema"></p><p class="lee-titulo"></p>
     <div class="programa"></div>
     <button class="lado izq" data-cierra aria-label="Cerrar"><svg class="i"><use href="#cae"/></svg></button>
   </section>
 
   <section id="charla" class="encima" aria-label="Conversación">
-    <div class="aliento" aria-hidden="true"></div>
+    <div id="orbe" aria-hidden="true"></div>
     <div class="hilo"></div>
     <button class="lado izq" data-cierra aria-label="Cerrar"><svg class="i"><use href="#cae"/></svg></button>
     <button class="lado der" data-escribe aria-label="Escribir"><svg class="i"><use href="#teclado"/></svg></button>
@@ -361,6 +377,7 @@ button:active>.ro{scale:.92;transition:scale .1s}
 <script src="logica.js"></script>
 <script src="oido.js"></script>
 <script src="charla.js"></script>
+<script src="orbe.js"></script>
 <script>
 'use strict';
 {
@@ -599,7 +616,7 @@ function datos() {
   }
   const subs = suma(v.meta.map(c => c.subs)), hayRedes = REDES.some(k => redes[k].seguidores != null), y = redes.youtube, f = redes.facebook;
   const vistas = fresco && Number.isFinite(r.vistas) ? r.vistas : null, crudas = r.salidas || (r.proximo && r.proximo.canal ? [{ canal: r.proximo.canal, hora: r.proximo.hora, titulo: '', salio: false }] : []);
-  const sal = crudas.map(s => ({ ...s, ms: Date.parse(s.hora) })).filter(s => C[s.canal] && s.ms).sort((a, b) => a.ms - b.ms), pon1 = s => ({ canal: s.canal, titulo: s.titulo || '', cuando: L.cuando(s.hora, ahora), dia: L.cuando(s.hora, ahora).split(' ')[0], hora: horaDe(s.ms), ya: s.salio === true });
+  const sal = crudas.map(s => ({ ...s, ms: Date.parse(s.hora) })).filter(s => C[s.canal] && s.ms).sort((a, b) => a.ms - b.ms), pon1 = s => ({ canal: s.canal, titulo: s.titulo || '', cuando: L.cuando(s.hora, ahora), dia: L.cuando(s.hora, ahora).split(' ')[0], hora: horaDe(s.ms), dicha: L.horaDicha(s.hora, ahora), ya: s.salio === true });
   const idos = lee('pagados') || [];
   return {
     todo: { vistas_hoy: vistas, ayer: y.ayer != null && f.ayer != null ? y.ayer + f.ayer : null, seguidores: hayRedes ? suma(REDES.map(k => redes[k].seguidores)) : subs, ganados_hoy: hayRedes ? suma(REDES.map(k => redes[k].ganados_hoy)) : fresco && Number.isFinite(r.subs) ? r.subs : null },
@@ -643,13 +660,13 @@ const letraTitulo = t => `font-size:${Math.min(3.6, 39 / Math.max(1, t.length) /
 const PAGINA = {
   inicio() {
     const h = heroe(), t = D.todo, a = num(t.vistas_hoy), s = num(t.seguidores), largo = Math.max(a.length, s.length) > 5, letra = largo ? Math.min(parseFloat(talla(a, 5.8, 14.5)), parseFloat(talla(s, 5.8, 16.5))) + 'rem' : '5.8rem', pr = D.proximos[0];
-    const carriles = D.meta.canales.map(c => `<button class="carril" style="--v:${entre((c.subs || 0) / D.meta.pide, 0, 1)}" data-dice="${c.subs == null ? 'Todavía no tengo los números de tus canales.' : `${C[c.canal].nombre} tiene ${letras(c.subs, 'm')} suscriptores. La primera meta es ${letras(D.meta.pide)}.`}"><span class="hecho"></span><span class="corre">${cara(c.canal)}<b>${num(c.subs)}</b></span></button>`).join('');
+    const carriles = D.meta.canales.map(c => `<button class="carril" style="--v:${entre((c.subs || 0) / D.meta.pide, 0, 1)};--l:${num(c.subs).length}" data-dice="${c.subs == null ? 'Todavía no tengo los números de tus canales.' : `${C[c.canal].nombre} tiene ${letras(c.subs, 'm')} suscriptores. La primera meta es ${letras(D.meta.pide)}.`}"><span class="hecho"></span><span class="corre">${cara(c.canal)}<b>${num(c.subs)}</b></span></button>`).join('');
     const salio = D.salio.slice(-3), dice = pr ? pr.cuando : v.proximo.frase;
     return `<div class="alto ${h.pide ? 'pide' : ''}" style="--c:${h.c}"><h1 class="titulo" style="${letraTitulo(h.titulo)}">${h.titulo}</h1><div class="acciones">${h.pide || ''}</div></div>
     <div class="numeros"><div class="numero"><span class="cifra" style="font-size:${letra}">${a}${flecha(t.vistas_hoy, t.ayer)}</span><span class="que">vistas hoy</span></div>
     <div class="numero"><span class="cifra" style="font-size:${letra}">${s}${largo ? '' : mas(t.ganados_hoy)}</span><span class="que">${largo ? mas(t.ganados_hoy) : ''}seguidores</span></div></div>
     <div class="tarjeta carrera"><div>${carriles}</div><div class="meta"><svg aria-hidden="true"><use href="#moneda"/></svg>${D.meta.pide}</div></div>
-    <button class="tarjeta fila ${salio.length > 2 || dice.length > 12 ? 'muchos' : ''}" ${pr || salio.length ? `data-visor="${pr ? D.salio.length : 0}"` : ''}>${pr ? `<span class="mira">${cara(pr.canal)}<span class="ver">${ico('oir')}</span></span>` : ''}<span class="cuando">${seguro(dice)}</span><span class="salio">${salio.map(x => cara(x.canal, `<span class="ya">${ico('check')}</span>`)).join('')}</span></button>`;
+    <button class="tarjeta fila ${salio.length > 2 || dice.length > 12 ? 'muchos' : ''}" ${pr || salio.length ? `data-visor="${pr ? salio.length : 0}"` : ''}>${pr ? `<span class="mira">${cara(pr.canal)}</span>` : ''}<span class="cuando">${seguro(dice)}</span><span class="salio">${salio.map(x => cara(x.canal, `<span class="ya">${ico('check')}</span>`)).join('')}</span></button>`;
   },
   pagos() {
     const [p, ...q] = D.pagos, ya = tocaPagar() || pagado;
@@ -658,11 +675,16 @@ const PAGINA = {
     ${q.slice(0, 2).map(x => `<button class="tarjeta cuenta" data-dice="${seguro(dice_pago(x))}"><span class="ro disquito ${x.faltan <= URGE ? 'ya-toca' : ''}"><b>${x.faltan}</b><span>${x.faltan === 1 ? 'día' : 'días'}</span></span><div><h2>${seguro(x.que)}</h2><p>${dia(x.dia)}</p></div><b>${seguro(x.monto)}</b></button>`).join('')}`;
   },
   red(r) {
-    const x = D.redes[r], top = Math.max(1, ...nada(x.dias)), u = x.dias.length - 1, m = x.mejor;
-    return `<div class="alto">${x.seguidores == null ? '' : `<div class="gente"><span class="cifra">${num(x.seguidores)}</span>${mas(x.ganados_hoy)}<span class="que">${GENTE[r]}</span></div>`}</div>
-    <div class="dias">${x.dias.map((d, i) => `<button data-dia="${i}" ${d == null ? '' : 'data-hay'} class="${i === u ? 'hoy' : i === u - 1 ? 'ayer' : ''} ${d == null && i === u && nada(x.dias).length ? 'falta' : ''}" style="--v:${Math.max(0, d || 0) / top};--i:${i}" aria-label="${num(d)}"><i></i></button>`).join('')}</div>
-    <div class="tarjeta caras">${x.canales.map(c => `<button data-canal="${c.canal}" data-dice="${dice_canal(c, r)}">${cara(c.canal)}<b>${num(x.total != null ? c.vistas : c.hoy)}</b></button>`).join('')}</div>
-    ${m ? `<button class="tarjeta fila" data-dice="El que mejor va. ${seguro(m.titulo)}${m.vistas == null ? '' : `. ${letras(m.vistas, 'f')} vistas.`}"><span class="mira">${cara(m.canal)}<svg class="corona" aria-hidden="true"><use href="#corona"/></svg><span class="ver">${ico('oir', 'p1')}${ico('pausa', 'p2')}</span></span><span class="titulito">${seguro(m.titulo)}</span><b>${num(m.vistas)}</b></button>` : '<div class="tarjeta fila"><svg class="corona" style="position:static;rotate:none" aria-hidden="true"><use href="#corona"/></svg><b>–</b></div>'}`;
+    const x = D.redes[r], top = Math.max(1, ...nada(x.dias)), u = x.dias.length - 1, desde = x.dias.findIndex(d => d != null), n = desde < 0 ? 0 : u - desde + 1, duo = n === 2, cifra = c => x.total != null ? c.vistas : c.hoy;
+    // sin el mejor video todavía, la corona es del canal que va primero; si tampoco se sabe, no hay recuadro
+    const g = x.canales.filter(c => cifra(c) > 0).sort((a, b) => cifra(b) - cifra(a))[0], m = x.mejor || g && { canal: g.canal, vistas: cifra(g) };
+    const nadie = x.canales.every(c => cifra(c) == null);          // tres guiones no dicen nada: mientras tanto, sus nombres
+    const dice = !m ? '' : m.titulo ? `El que mejor va. ${seguro(m.titulo)}${m.vistas == null ? '' : `. ${letras(m.vistas, 'f')} vistas.`}` : `${C[m.canal].nombre} va primero, con ${letras(m.vistas, 'f')} vistas${x.total != null ? ' en los últimos treinta días' : ' hoy'}.`;
+    // un solo día ya lo dice el círculo: las barras salen desde el segundo
+    return `<div class="${n < 2 ? 'sobra' : ''} ${x.seguidores == null ? 'sin-gente' : ''} ${m ? '' : 'sin-mejor'}"><div class="alto">${x.seguidores == null ? '' : `<div class="gente"><span class="cifra">${num(x.seguidores)}</span>${mas(x.ganados_hoy)}<span class="que">${GENTE[r]}</span></div>`}</div>
+    ${n < 2 ? '' : `<div class="dias ${duo ? 'duo' : ''}" style="--n:${n};--l:${Math.max(...nada(x.dias).map(d => num(d).length))}">${x.dias.map((d, i) => i < desde ? '' : `<button data-dia="${i}" class="${i === u ? 'hoy' : i === u - 1 ? 'ayer' : ''} ${d == null ? 'hueco' : ''}" style="--v:${Math.max(0, d || 0) / top};--i:${i - desde}" aria-label="${d == null ? 'No se sabe' : num(d) + ' vistas'}">${duo ? `<span>${i === u ? 'Hoy' : 'Ayer'}</span><i></i>${d == null ? '' : `<b>${num(d)}</b>`}` : '<i></i>'}</button>`).join('')}</div>`}
+    <div class="tarjeta caras">${x.canales.map(c => `<button data-canal="${c.canal}" data-dice="${dice_canal(c, r)}">${cara(c.canal)}<b ${nadie ? 'class="solo"' : ''}>${nadie ? C[c.canal].nombre : num(cifra(c))}</b></button>`).join('')}</div>
+    ${m ? `<button class="tarjeta fila" data-dice="${dice}"><span class="mira">${cara(m.canal)}<svg class="corona" aria-hidden="true"><use href="#corona"/></svg></span>${m.titulo ? `<span class="titulito">${seguro(m.titulo)}</span>` : `<span class="nombre">${C[m.canal].nombre}</span>`}${m.vistas == null ? '' : `<b>${num(m.vistas)}</b>`}</button>` : ''}</div>`;
   },
 };
 const redonda = (arriba, n, abajo) => `<small>${seguro(arriba)}</small><b style="font-size:${talla(n, 8.2, 17.4)}">${n}</b><small>${abajo}</small>`;
@@ -691,7 +713,7 @@ const esc = [1, 1, 1, 1, 1], oye = [1, 1, 1, 1, 1], flechas = [1];      // tama�
 function mide() {
   ancho = hoja.clientWidth;
   pz = { luz: $$('.luz'), capa: $$('.capa'), celda: $$('.celda'), va: $$('.chapa.va'), rot: $$('#tira button'), tinte: $$('.marca i'), marca: $('.marca'), pag: $$('.pag'), oir: $('.chapa.oir'), cuerpo: $('.cuerpo') };
-  const m = parseFloat(getComputedStyle(tira).paddingLeft); cajas = pz.rot.map(b => [b.offsetLeft - m, b.offsetWidth + 2 * m]);
+  cajas = pz.rot.map(b => [b.offsetLeft, b.offsetWidth]);
   hoja.scrollLeft = hoy * ancho; dedo();
 }
 function dedo() {
@@ -843,7 +865,7 @@ app.addEventListener('click', e => {
   if (b.matches('.oye .manda')) return oido.termina();
   if (b.matches('.boca')) return repite(b);
   if (s.t) return toque(s.t, b.closest('.turno'));
-  if (b.matches('.dale')) { const x = programa[toma_n]; return x && decir(`${x.titulo ? x.titulo + '. ' : ''}${C[x.canal].nombre}, ${x.ya ? 'ya salió' : x.cuando}.`); }
+  if (b.matches('.grande')) { const x = programa[toma_n]; return x && cuenta($('.ro', b), `${C[x.canal].nombre} ${x.ya ? 'ya salió' : 'sale'} ${x.dicha}.${x.titulo ? ` Se llama: ${x.titulo}` : ''}`); }
   if (s.toma) return toma(+s.toma);
 });
 function hace(b) {
@@ -863,20 +885,31 @@ async function reintenta() { const g = $('.p3', disco); g?.classList.add('gira')
 
 /* ═════════ hablarle ═════════ */
 let turno = null, dicho = '', duda = null, sonando = 0;
+/* el ser de luz: solo acompaña. Nace al abrir la charla y se suelta al cerrarla; si no pudiera nacer, todo lo demás sigue igual */
+let orbe = null, seva = 0, reposa = 0, nacio = 0;
+function ser(como) {
+  clearTimeout(seva); clearTimeout(reposa);
+  if (como === 'nada') { seva = setTimeout(() => { try { orbe?.para(); } catch (e) {} orbe = null; }, 260); return; }
+  const falta = como === 'abre' ? 0 : nacio + 300 - performance.now(); if (como === 'abre') nacio = performance.now();      // que se le vea nacer
+  if (falta > 0) { reposa = setTimeout(ser, falta, como); return; }
+  try { if (!orbe) orbe = Orbe.crea(I('orbe')); orbe.estado(como); if (como === 'calla' || como === 'falla') reposa = setTimeout(() => orbe?.estado('duerme'), 9000); } catch (e) { orbe = null; }
+}
+/* si las palabras no caben, el ser se encoge y les deja el sitio */
+const cabe = () => { delete app.dataset.largo; if (turno && turno.scrollHeight > hilo.clientHeight + 4) app.dataset.largo = 1; };
 $('.ondas').innerHTML = '<i></i>'.repeat(30);
 const barritas = $$('.ondas i');
 const oido = Oido.crea({ cabe: 580, latido: lee('latido') !== false, voz: () => L.mejorVoz(window.speechSynthesis ? speechSynthesis.getVoices() : []), alCambiar: oyendo });
 function ondea(n) {
   if (app.dataset.voz !== 'oye') { sonando = 0; return; } const f = .3 + oido.nivel() * .7;
   barritas.forEach((b, i) => { const t = n / 1000, c = Math.sin((i + .5) / 30 * Math.PI); b.style.transform = `scaleY(${(.1 + c * f * Math.abs(Math.sin(i * .9 + t * 7.3) * .55 + Math.sin(i * 2.3 - t * 5.1) * .45)).toFixed(3)})`; });
-  charla.style.setProperty('--n', f.toFixed(3)); sonando = requestAnimationFrame(ondea);
+  orbe?.nivel(oido.nivel()); sonando = requestAnimationFrame(ondea);
 }
 function nuevo_turno(sitio) { const t = document.createElement('div'); t.className = 'turno'; hilo.append(t); if (!sitio) hilo.scrollTop = t.offsetTop; return t; }
 function escribe_vivo(firme, flojo) {
   const p = $('.vivo', turno), t = `${firme} ${flojo}`.trim(); if (!p || !t) return; if (p.classList.contains('espera')) { p.classList.remove('espera'); p.innerHTML = ''; }
   const ps = (t[0].toUpperCase() + t.slice(1)).split(/\s+/), n = firme.trim() ? firme.trim().split(/\s+/).length : 0, hay = p.children;
-  ps.forEach((w, i) => { let s = hay[i]; if (!s) { s = document.createElement('span'); p.append(s); } if (s.textContent !== w + ' ') s.textContent = w + ' '; s.className = i >= n && i === ps.length - 1 ? 'duda' : ''; });
-  while (hay.length > ps.length) hay[hay.length - 1].remove(); hilo.scrollTop = hilo.scrollHeight;
+  ps.forEach((w, i) => { let s = hay[i]; if (!s) { s = document.createElement('span'); p.append(s); orbe?.palabra(); } if (s.textContent !== w + ' ') s.textContent = w + ' '; s.className = i >= n && i === ps.length - 1 ? 'duda' : ''; });
+  while (hay.length > ps.length) hay[hay.length - 1].remove(); if (!app.dataset.largo) cabe(); hilo.scrollTop = hilo.scrollHeight;
 }
 const avisa_vivo = t => { const p = turno && $('.vivo.espera', turno); if (p) p.textContent = t; };
 function abre_charla() { if (app.dataset.charla) return; hilo.innerHTML = ''; for (const p of (v.pedidos || []).slice(0, 3).reverse()) turno_pedido(p.id, p.texto); }
@@ -884,18 +917,18 @@ function oreja() {
   calla(); repon(); abre_charla();
   if (!solto) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); solto = true; } catch (e) {}      // Safari solo suelta la voz con un toque
   if (turno && $('.vivo', turno)) turno.remove();
-  app.dataset.charla = 'escucha'; app.dataset.voz = 'oye'; if (!sonando) sonando = requestAnimationFrame(ondea);
+  delete app.dataset.largo; app.dataset.charla = 'escucha'; app.dataset.voz = 'oye'; ser('abre'); if (!sonando) sonando = requestAnimationFrame(ondea);
   turno = nuevo_turno(); turno.innerHTML = '<p class="vivo espera">Un momento</p>'; dicho = ''; oido.escucha();
 }
 function oyendo(s) {
   if (app.dataset.voz !== 'oye') return;
   if (s.estado === 'permiso') return avisa_vivo('Toca Permitir');
-  if (s.estado === 'escuchando') { avisa_vivo('Te escucho'); return escribe_vivo(s.fijo, s.vivo); }
+  if (s.estado === 'escuchando') { avisa_vivo('Te escucho'); ser('escucha'); return escribe_vivo(s.fijo, s.vivo); }
   if (s.estado === 'abriendo' || s.estado === 'nada') return;
   if (!oido.latidoSirve) pon('latido', false);
   if (s.estado === 'listo') { const t = oido.texto(); delete app.dataset.voz; return t ? responde(t) : cierra(); }
-  if (s.estado === 'silencio') { if (s.motivo === 'pedido') return cierra(); delete app.dataset.voz; return avisa_vivo('No te oí'); }
-  avisa_vivo('Usa el teclado'); teclado();                        // sordo, sin permiso o sin internet: el teclado sale cuando él toca el recuadro
+  if (s.estado === 'silencio') { if (s.motivo === 'pedido') return cierra(); delete app.dataset.voz; ser('falla'); return avisa_vivo('No te oí'); }
+  ser('falla'); avisa_vivo('Usa el teclado'); teclado();                        // sordo, sin permiso o sin internet: el teclado sale cuando él toca el recuadro
 }
 function ajusta(p) { const r = document.createRange(); r.selectNodeContents(p); p.style.width = 'auto'; p.style.width = 'fit-content'; const w = r.getBoundingClientRect().width, e = getComputedStyle(p); if (w) p.style.width = Math.ceil(w + parseFloat(e.paddingLeft) * 2 + 1) + 'px'; }
 const BARRAS = '<span class="barras">' + [0, 1, 2, 3].map(n => `<i style="--n:${n}"></i>`).join('') + '</span>', PIENSA = '<span class="piensa">' + [0, 1, 2].map(n => `<i style="--n:${n}"></i>`).join('') + '</span>';
@@ -907,13 +940,13 @@ function burbuja(t, vivo) {
 function pone(t, texto, { boton, muestra, suena = true } = {}) {
   $$('.muestra,.dicho,.toques', t).forEach(x => x.remove());
   if (muestra) $('.ella', t).insertAdjacentHTML('beforeend', `<div class="muestra">${muestra}</div>`);
-  t.insertAdjacentHTML('beforeend', `<p class="dicho">${String(texto).split(/\s+/).map(w => `<span>${seguro(w)}</span>`).join(' ')}</p>${boton ? `<div class="toques"><button class="pildora ${boton === 'Volver' ? 'vence' : ''}" data-t="${seguro(boton)}">${seguro(boton)}</button></div>` : ''}`); t.dataset.texto = texto;
-  if (suena) { turno = t; leer_respuesta(); } else { $$('.dicho span', t).forEach(x => { x.className = 'ya-va'; }); $('.boca', t).innerHTML = ico('oir'); }
+  t.insertAdjacentHTML('beforeend', `<p class="dicho">${String(texto).split(/\s+/).map(w => `<span>${seguro(w)}</span>`).join(' ')}</p>${boton ? `<div class="toques"><button class="pildora ${boton === 'Volver' ? 'vence' : ''}" data-t="${seguro(boton)}">${seguro(boton)}</button></div>` : ''}`); t.dataset.texto = texto; if (t === turno) cabe();
+  if (suena) { turno = t; leer_respuesta(); } else { $$('.dicho span', t).forEach(x => { x.className = 'ya-va'; }); $('.boca', t).innerHTML = ico('oir'); if (t === turno && !hablando && app.dataset.voz !== 'oye') ser('calla'); }
 }
 function leer_respuesta(luego) {
   const t = turno, b = $('.boca', t), ps = $$('.dicho span', t), c = document.createElement('i'); if (!ps.length) return; calla(); c.className = 'cursor'; b.innerHTML = BARRAS + ARO; b.classList.add('habla');
-  const va = $('.aro .va', b), hasta = i => { for (let k = 0; k <= i && k < ps.length; k++) if (!ps[k].className) ps[k].className = 'ya-va'; ps[Math.min(i, ps.length - 1)].after(c); };
-  decir(t.dataset.texto, { palabra: hasta, avance: x => va.setAttribute('stroke-dasharray', `${(x * 100).toFixed(2)} 200`), fin: bien => { ps.forEach(x => { x.className = 'ya-va'; }); c.remove(); b.classList.remove('habla'); b.innerHTML = ico('oir'); luego?.(bien); } });
+  const va = $('.aro .va', b), hasta = i => { for (let k = 0; k <= i && k < ps.length; k++) if (!ps[k].className) ps[k].className = 'ya-va'; const w = ps[Math.min(i, ps.length - 1)]; w.after(c); const baja = w.getBoundingClientRect().bottom - hilo.getBoundingClientRect().bottom + 40; if (baja > 0) hilo.scrollTop += baja; orbe?.palabra(); };
+  ser('contesta'); decir(t.dataset.texto, { palabra: hasta, avance: x => va.setAttribute('stroke-dasharray', `${(x * 100).toFixed(2)} 200`), fin: bien => { ps.forEach(x => { x.className = 'ya-va'; }); c.remove(); b.classList.remove('habla'); b.innerHTML = ico('oir'); if (app.dataset.charla && app.dataset.voz !== 'oye') ser('calla'); luego?.(bien); } });
 }
 function repite(b) { if (b.classList.contains('habla')) return calla(); if ($('.piensa', b)) return; turno = b.closest('.turno'); leer_respuesta(); }
 const fila = h => `<div class="tarjeta fila">${h}</div>`;
@@ -925,7 +958,7 @@ function muestra(e) {
   return '';
 }
 async function responde(t) {
-  app.dataset.charla = 'piensa'; const yo = turno; burbuja(t, true);
+  app.dataset.charla = 'piensa'; ser('piensa'); const yo = turno; burbuja(t, true); cabe();
   if (ultimo && Date.now() - ultimo.recibido > 10 * L.MIN && red !== 'sin') await Promise.race([pregunta(), espera(4000)]);
   await espera(350); if (turno !== yo || !app.dataset.charla) return;
   const r = ultimo && ultimo.r, abierta = r && r.propuesta && (v.si || v.no) && v.propuesta === r.propuesta.id, a = Charla.atiende(t, { r: r && { ...r, propuesta: abierta ? r.propuesta : null, pagos: r.pagos && D.pagos.map(p => ({ que: p.que, monto: p.monto, dia: p.iso })) }, recibido: ultimo ? ultimo.recibido : 0, oida, espera: duda && duda.boton }, Date.now()), antes = duda;
@@ -975,7 +1008,7 @@ function sinLeer() {
   if (!sabe) { if (ultimo) pon('leidos', Object.fromEntries(suyos.map(p => [p.id, como_va(p.id).sello]))); return []; }      // la primera vez, lo de antes ya lo vio en la aplicación de antes
   return suyos.filter(p => sabe[p.id] !== como_va(p.id).sello);
 }
-function ensena_pedido(p) { calla(); hilo.innerHTML = ''; app.dataset.charla = 'responde'; turno = nuevo_turno(); burbuja(p.texto || 'Tu pedido', false); turno.dataset.pedido = p.id; turno.dataset.sello = ''; pinta(); }
+function ensena_pedido(p) { calla(); hilo.innerHTML = ''; app.dataset.charla = 'responde'; ser('abre'); turno = nuevo_turno(); burbuja(p.texto || 'Tu pedido', false); turno.dataset.pedido = p.id; turno.dataset.sello = ''; pinta(); }
 /* el teclado: lo saca él con un toque */
 function teclado() { app.dataset.voz = 'escribe'; I('escrito').hidden = false; }
 function escribe() { calla(); oido.cierra(); teclado(); $('#escrito input').focus(); }
@@ -993,18 +1026,18 @@ const FONDO = {
 };
 let toma_n = 0, programa = [];
 function abre_visor(i, desde) {
-  calla(); programa = [...D.salio, ...D.proximos].slice(0, 5); if (!programa[i]) i = 0; if (!programa.length) return;
-  $('.programa').innerHTML = programa.map((x, k) => `<button data-toma="${k}" aria-label="${C[x.canal].nombre}, ${x.cuando}">${cara(x.canal, x.ya ? `<span class="ya">${ico('check')}</span>` : '')}<span>${x.hora}${x.dia === 'Hoy' ? '' : `<br>${x.dia.toLowerCase()}`}</span></button>`).join('');
+  calla(); programa = [...D.salio.slice(-3), ...D.proximos.slice(0, 3)]; if (!programa[i]) i = 0; if (!programa.length) return; visor.classList.toggle('pocos', programa.length > 1 && programa.length < 6); visor.classList.toggle('uno', programa.length === 1);
+  $('.programa').innerHTML = programa.map((x, k) => `<button data-toma="${k}" aria-label="${C[x.canal].nombre}, ${x.cuando}">${cara(x.canal)}<span>${x.cuando}</span>${x.ya ? `<span class="ya">${ico('check')}</span>` : ''}</button>`).join('');
   toma(i); app.dataset.visor = 'quieto';
   if (desde && !quieto) { const a = app.getBoundingClientRect(), r = desde.getBoundingClientRect(), x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2; visor.animate([{ clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(a.width, a.height)}px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }); }
 }
 function toma(i) {
-  calla(); toma_n = i; const x = programa[i], [c, z, e] = FONDO[x.canal]; visor.style.setProperty('--c', c); $('.escena').innerHTML = e; $('.cuadro').style.setProperty('--z', z); $('.cuadro img').src = C[x.canal].cara;
-  $('.lema').textContent = x.ya ? 'Ya salió' : x.cuando; $('.lee-titulo').textContent = x.titulo; $$('.programa button').forEach((b, k) => b.classList.toggle('este', k === i));
+  calla(); toma_n = i; const x = programa[i], [c, , e] = FONDO[x.canal]; visor.style.setProperty('--c', c); $('.escena').innerHTML = e; $('.grande img').src = C[x.canal].cara; $('.grande img').alt = C[x.canal].nombre;
+  $('.lema').innerHTML = x.ya ? `<span class="ya">${ico('check')}</span>Ya salió` : seguro(x.cuando); $('.lee-titulo').textContent = x.titulo; $$('.programa button').forEach((b, k) => b.classList.toggle('este', k === i));
 }
 function cierra() {
   calla(); I('leer').hidden = I('velo').hidden = true;
-  if (app.dataset.charla) { delete app.dataset.voz; oido.cierra(); delete app.dataset.charla; I('escrito').hidden = true; turno = duda = null; pinta(); } else delete app.dataset.visor;
+  if (app.dataset.charla) { delete app.dataset.voz; oido.cierra(); delete app.dataset.charla; delete app.dataset.largo; ser('nada'); I('escrito').hidden = true; turno = duda = null; pinta(); } else delete app.dataset.visor;
 }
 
 /* lo que se abrió se cierra bajándolo con el dedo */
