@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es-PE">
 <head>
 <meta charset="utf-8">
 <title>Mi fábrica</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9f9f9">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f4">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0b0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi fábrica">
@@ -16,106 +16,398 @@
 <link rel="apple-touch-icon" href="iconos/180.png">
 <link rel="icon" href="iconos/192.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f9f9f9,#0b0b0b);--card:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--suave:light-dark(#666,#9c9c9c);--off:light-dark(#e3e3e3,#383838);
---ok:light-dark(#008a17,#088f1d);--fix:#fbb315;--bad:#dc3c3d;--idea:light-dark(#2370cd,#257de0);--mute:#666;--luego:var(--off);--sube:light-dark(#008a17,#0aac23)}
-*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+/* En el iPhone manda la letra de Apple. La segunda solo hace que la foto tomada en la PC se le parezca. */
+@font-face{font-family:Suiza;font-weight:400 500;src:local('Swis721 BT Roman')}
+@font-face{font-family:Suiza;font-weight:600 700;src:local('Swis721 BT Bold')}
+@font-face{font-family:Suiza;font-weight:800 900;src:local('Swis721 Hv BT Heavy')}
+
+:root{
+  color-scheme:light dark;
+  --fondo:light-dark(#f2f2f4,#0b0b0b);
+  --carta:light-dark(#fff,#19191a);
+  --boton:light-dark(#e2e2e7,#29292c);
+  --riel:light-dark(#cbcbd2,#3d3d41);
+  --hueso:light-dark(#dcdce1,#252528);
+  --tinta:light-dark(#0f0f11,#f2f2f2);
+  --gris:light-dark(#62626a,#a0a0a6);
+  --verde:#0aa62a; --sube:light-dark(#0a8a24,#30d556);
+  --baja:light-dark(#c2410c,#ff8f52);
+  --azul:#257de0; --rojo:#e0362c; --oro:#ffb81f; --cafe:#1c1200;
+  --youtube:#e5322d; --facebook:#2b6cf0; --tiktok:#0a9d97;
+  --suave:linear(0,.063,.203,.366,.524,.66,.77,.854,.914,.955,.982,.998,1.007,1.01,1.011,1.01,1.009,1.007,1.005,1.004,1.002,1);
+  --vivo:linear(0,.062,.209,.392,.576,.739,.871,.968,1.032,1.068,1.082,1.082,1.072,1.058,1.042,1.028,1.015,1.006,.999,.995,.993,.993,.994,.996,.998,1);
+  --arriba:max(env(safe-area-inset-top,0px),2rem);
+  --abajo:max(env(safe-area-inset-bottom,0px),1.6rem);
+}
+/* 1rem = 10 puntos en su iPhone. En otro teléfono todo crece o se achica junto: nunca hay que bajar. */
+html{font-size:min(calc(100vw/43),calc(100dvh/93.2));-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{position:fixed;inset:0;overflow:hidden;background:var(--fondo);color:var(--tinta);
+  font-family:-apple-system,Suiza,system-ui,sans-serif;font-size:1.7rem;font-weight:600;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+button:focus-visible{outline:.3rem solid var(--azul);outline-offset:.3rem}
+img,svg{display:block}
+img{-webkit-user-drag:none;border-radius:50%}
 [hidden]{display:none!important}
-html{height:100%;background:var(--bg)}
-body{position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:17px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--idea);outline-offset:3px}
-#tel{container-type:size;position:relative;width:min(100%,430px);height:min(100%,932px);margin:0 auto;overflow:hidden}
-#pan{height:100%;display:flex;flex-direction:column;align-items:stretch;gap:1.6cqh;padding:max(1.2cqh,env(safe-area-inset-top)) 16px max(2.4cqh,env(safe-area-inset-bottom))}
-#hora{flex:0 0 20px;font-size:17px;line-height:20px;text-align:center;color:var(--suave);font-variant-numeric:tabular-nums}
-#oir{--d:min(52cqw,24.5cqh);flex:0 0 auto;width:var(--d);height:var(--d);align-self:center;position:relative;border-radius:50%;background:var(--c);color:var(--sobre,#fff);display:grid;place-items:center;transition:background .25s,transform .12s;margin-top:.6cqh}
-#oir:active{transform:scale(.97)}
-#oir>svg{width:52%;height:52%}
-#oir .aro{position:absolute;inset:-5.5%;width:111%;height:111%;transform:rotate(-90deg)}
-#oir .aro circle{fill:none;stroke:var(--aro,var(--c));stroke-width:2.4;stroke-linecap:round;stroke-dasharray:100 200;stroke-dashoffset:100;opacity:0;transition:stroke-dashoffset .6s}
-#oir.suena .aro circle{opacity:1}
-#play{position:absolute;right:0;bottom:0;width:28%;height:28%;border-radius:50%;background:var(--card);color:var(--ink);border:4px solid var(--bg);display:grid;place-items:center;box-shadow:0 1px 6px #0003}
-#play svg{width:44%;height:44%}
-#frase{flex:0 0 auto;display:block;width:100%;font-size:min(34px,4.1cqh);line-height:1.2;height:1.2em;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
-#nums{flex:0 0 auto;display:grid;grid-template-columns:1fr 1fr;text-align:center}
-#nums b{display:block;font-size:min(56px,6.4cqh);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-#nums span{color:var(--suave);font-size:min(17px,2.2cqh)}
-.caja{background:var(--card);border-radius:22px;width:100%;text-align:left}
-#meta{flex:0 1 15.5cqh;min-height:92px;padding:14px 16px;display:block}
-#gradas{height:100%;display:flex;align-items:flex-end;gap:4px}
-#gradas div{flex:1;border-radius:6px 6px 0 0;background:var(--off);position:relative}
-#gradas .si{background:var(--sube)}
-#gradas img{position:absolute;bottom:calc(100% + 2px);left:50%;width:40px;height:40px;margin-left:var(--x);border-radius:50%;border:2px solid var(--card)}
-#gradas svg{position:absolute;bottom:calc(100% + 4px);left:50%;margin-left:-14px;width:28px}
-#filas{height:100%;display:grid;align-content:space-evenly;gap:4px}
-#filas p{display:grid;grid-template-columns:28px 1fr 92px;align-items:center;gap:10px;font-weight:600;font-variant-numeric:tabular-nums;font-size:16px}
-#filas img{width:28px;height:28px;border-radius:50%}
-#filas i{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--sube) var(--p),var(--off) var(--p))}
-#filas span{text-align:right;white-space:nowrap}
-#prox{flex:0 0 auto;height:min(80px,8.8cqh);display:flex;align-items:center;gap:14px;padding:0 14px}
-#prox .cara{flex:0 0 auto;width:min(52px,6.4cqh);height:min(52px,6.4cqh);border-radius:50%;background:var(--off)}
-#prox b{flex:1;font-size:min(28px,3.5cqh);white-space:nowrap}
-#prox>svg{width:28px;flex:0 0 auto;color:var(--suave)}
-#ped{flex:0 0 44px;align-self:center;width:auto;max-width:100%;display:flex;align-items:center;gap:10px;padding:0 16px 0 10px;border-radius:22px;font-weight:600;white-space:nowrap}
-#ped:not(.hay){visibility:hidden}
-.bola{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
-.bola svg{width:62%;height:62%}
-#pie{margin-top:auto;flex:0 0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
-#pie .op{height:min(64px,7.4cqh);border-radius:40px;font-weight:600;font-size:min(22px,2.7cqh);position:relative;overflow:hidden;visibility:hidden;transition:opacity .2s}
-#pie .op.hay{visibility:visible}
-#no{background:var(--off)}#si{background:var(--boton,var(--idea));color:#fff}
-#pie .op[aria-disabled=true],#activar[aria-disabled=true]{opacity:.38}
-.corre::after{content:"";position:absolute;inset:auto 0 0;height:6px;background:currentColor;opacity:.75;transform-origin:left;animation:corre 5s linear forwards}
-@keyframes corre{to{transform:scaleX(0)}}
-.late{animation:late .35s 2}
-@keyframes late{50%{transform:scale(1.35)}}
-#mic{grid-column:2;width:min(76px,8.6cqh);height:min(76px,8.6cqh);border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
-#mic svg{width:45%}
-/* Justo debajo de la frase: el teclado del iPhone taparía lo que esté al pie */
-.pila{margin-top:3cqh;display:grid;gap:16px}
-#pegado{display:block;width:100%;height:92px;border:2px dashed var(--suave);border-radius:22px;background:var(--card);color:var(--ink);font:19px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;resize:none;outline-color:var(--idea);user-select:text;-webkit-user-select:text}
-.grande{height:64px;border-radius:40px;background:var(--idea);color:#fff;font-weight:600;font-size:22px;width:100%}
-.grande.dos{background:var(--off);color:var(--ink)}
-#velo{position:absolute;inset:0;background:#0009;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.hoja{position:absolute;inset:auto 0 0;background:var(--card);border-radius:26px 26px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom));box-shadow:0 -8px 40px #0004;display:grid;gap:14px}
-/* La de dictar baja desde arriba: el teclado del iPhone tapa lo de abajo y se comería el botón */
-#escribe{inset:0 0 auto;border-radius:0 0 26px 26px;padding:max(20px,env(safe-area-inset-top)) 16px 20px}
-#escribe textarea{display:block;width:100%;height:132px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);font:19px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;resize:none;outline-color:var(--idea);user-select:text;-webkit-user-select:text}
-#leer{max-height:72%;overflow-y:auto;overscroll-behavior:contain;font-size:20px;line-height:1.5;user-select:text;-webkit-user-select:text;white-space:pre-line;overflow-wrap:anywhere}
-#lista .fila{display:flex;align-items:center;gap:10px;height:56px}
-#lista .fila>button:first-child{flex:1;height:100%;display:flex;align-items:center;gap:12px;text-align:left;font-weight:600;font-size:18px;white-space:nowrap}
-#lista .bola{width:44px;height:44px}
-#lista .op{flex:0 0 auto;height:48px;padding:0 16px;border-radius:24px;background:var(--off);font-weight:600;position:relative;overflow:hidden}
-#dicho{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:20px;padding:16px 22px;font-size:20px;font-weight:600;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%}
-#dicho.ya{opacity:1}
-/* Acostado solo cabe lo principal */
-@media(orientation:landscape) and (max-height:500px){#hora,#nums,#meta,#prox,#ped{display:none!important}#oir{--d:38cqh}#frase{font-size:30px}#mic,#pie .op{height:64px}#mic{width:64px}#pie .op{font-size:22px}#pegado{height:52px;padding:10px 14px}.grande{height:52px}.pila{gap:10px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}.late{animation:none}}
+.i{width:2.4rem;height:2.4rem;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.cifra,.titulo,.celda b,.disquito b{line-height:1;text-box:trim-both cap alphabetic;font-variant-numeric:tabular-nums;white-space:nowrap}
+#app{position:absolute;inset:0;margin:auto;overflow:hidden;container-type:size;background:var(--fondo)}
+@media (min-width:600px){html{font-size:min(10px,calc(100dvh/93.2))} #app{width:43rem;height:93.2rem;border-radius:4rem}}
+
+/* ───────── la luz de cada página ───────── */
+.luz{position:absolute;inset:0;opacity:0;pointer-events:none;
+  background:radial-gradient(31rem 29rem at 50% calc(var(--arriba) + 13.8rem),light-dark(color-mix(in srgb,var(--c) 24%,transparent),color-mix(in srgb,var(--c) 34%,transparent)),transparent 76%)}
+
+/* ───────── páginas: el dedo las mueve, el círculo se queda ───────── */
+#hoja{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,100cqw);grid-template-rows:100cqh;
+  overflow-x:scroll;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:none;touch-action:pan-x;scrollbar-width:none}
+#hoja::-webkit-scrollbar{display:none}
+#hoja.arrastra{scroll-snap-type:none;cursor:grabbing}
+.pag{grid-row:1;scroll-snap-align:start;scroll-snap-stop:always;position:relative;padding-top:calc(var(--arriba) + 3.1rem)}
+.pag>*{width:39.8rem;margin-inline:auto}
+.cabina{grid-row:1;grid-column:1/-1;position:sticky;left:0;width:100cqw;height:0;z-index:3;padding-top:calc(var(--arriba) + 3.1rem)}
+
+/* ───────── el círculo: lo miras y sabes, lo tocas y te cuenta ───────── */
+#disco{display:block;position:relative;width:21.4rem;height:21.4rem;margin:0 auto;transform-origin:50% 0;border-radius:50%;color:#fff;will-change:transform}
+.cuerpo{position:absolute;inset:-1.4rem;transition:scale .4s var(--vivo);
+  --m1:radial-gradient(circle at calc(50% + 7.6rem) calc(50% + 7.8rem),#0000 calc(3.35rem*var(--h1,1) - .06rem),#000 calc(3.35rem*var(--h1,1)));
+  --m2:radial-gradient(circle at calc(50% - 7.6rem) calc(50% + 7.8rem),#0000 calc(3.35rem*var(--h2,0) - .06rem),#000 calc(3.35rem*var(--h2,0)));
+  -webkit-mask:var(--m1),var(--m2);-webkit-mask-composite:source-in;mask:var(--m1),var(--m2);mask-composite:intersect}
+#disco:active .cuerpo{scale:.97;transition:scale .1s}
+.lente{position:absolute;inset:1.4rem;border-radius:50%;overflow:hidden;isolation:isolate}
+.capa{position:absolute;inset:0;border-radius:50%;opacity:0;background:linear-gradient(#ffffff24,#fff0 46%,#0000001c) var(--c);transition:background-color .35s,box-shadow .35s}
+.capa.hueca{background:var(--carta);box-shadow:inset 0 0 0 .45rem var(--c)}
+.celda{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;visibility:hidden;text-align:center}
+.celda.hueca{color:var(--tinta)}
+.celda small{font-size:1.9rem;font-weight:700;line-height:1;letter-spacing:-.01em;white-space:nowrap;text-box:trim-both cap alphabetic}
+.celda b{font-weight:800;letter-spacing:-.045em}
+.celda.red>*{position:absolute;left:0;right:0} .celda.red small:first-child{top:4.1rem} .celda.red b{top:9.7rem;translate:0 -50%} .celda.red small:last-child{top:14rem}
+.celda.toca{padding-bottom:1.4rem;gap:1.8rem}
+.celda svg{width:12.6rem;height:12.6rem}
+.aro{position:absolute;inset:-.9rem;width:calc(100% + 1.8rem);height:calc(100% + 1.8rem);rotate:-90deg;fill:none;stroke:var(--tinta);stroke-width:4.5;stroke-linecap:round;overflow:visible;opacity:0;transition:opacity .25s;pointer-events:none}
+.cuerpo>.aro{inset:.5rem;width:23.2rem;height:23.2rem}
+.habla>.aro,.habla>.cuerpo>.aro{opacity:1}
+.chapa{position:absolute;width:5.6rem;height:5.6rem;border-radius:50%;background:var(--boton);color:var(--tinta);display:grid;place-items:center;bottom:.1rem}
+.chapa .i{width:2.6rem;height:2.6rem;grid-area:1/1;stroke-width:3.2}
+.chapa.oir{right:.3rem;transition:background-color .25s,color .25s} .chapa.va{left:.3rem;opacity:0;visibility:hidden}
+.chapa.sube{color:var(--sube)} .chapa.baja{color:var(--baja)}
+.p2,.p3,.habla .p1{display:none} .habla .p2{display:block}
+.habla>.oir{background:var(--tinta);color:var(--fondo)}
+[data-estado=sin] .oir .p1,[data-estado=carga] .oir .p1{display:none} [data-estado=sin] .oir .p3{display:block}
+.gira{animation:gira .9s linear infinite} @keyframes gira{to{rotate:360deg}}
+/* cuando hay algo que aprobar, la chapita de oír llama */
+.llama .chapa.oir{background:#fff;color:var(--azul)}
+.llama .chapa.oir::before{content:"";position:absolute;inset:0;border-radius:50%;background:#fff;z-index:-1;animation:llama 2s ease-out infinite}
+@keyframes llama{0%{scale:1;opacity:.55}70%,to{scale:1.75;opacity:0}}
+.traza path{stroke-dasharray:1;animation:traza .42s .06s cubic-bezier(.3,.7,.3,1) backwards} @keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+
+/* ───────── debajo del círculo: una frase y, solo si hace falta, qué tocar ───────── */
+.alto{height:28.2rem;position:relative}
+.titulo{position:absolute;inset-inline:0;top:24.8rem;translate:0 -50%;text-align:center;font-size:3.6rem;font-weight:800;letter-spacing:-.028em;transition:top .5s var(--suave)}
+.acciones{position:absolute;inset-inline:0;bottom:1rem;height:6.4rem;display:flex;justify-content:center;gap:1.2rem;opacity:0;visibility:hidden;translate:0 -1.4rem;scale:.92;transition:opacity .18s,visibility 0s .18s,translate .5s var(--suave),scale .5s var(--suave)}
+.pide .titulo{top:17.3rem}
+.pide .acciones{opacity:1;visibility:visible;translate:0;scale:1;transition:opacity .25s .06s,translate .5s var(--suave),scale .5s var(--suave)}
+.pildora{flex:1;max-width:24rem;height:100%;border-radius:3.2rem;font-size:2.4rem;font-weight:800;letter-spacing:-.02em;text-align:center;background:var(--boton);transition:scale .4s var(--vivo)}
+.pildora:active{scale:.95;transition:scale .1s}
+.pildora.fuerte{background:var(--c);color:var(--sobre,#fff)}
+.monto{flex:1;display:grid;place-items:center;font-size:3.3rem;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
+
+/* ───────── números ───────── */
+.numeros{display:grid;grid-template-columns:1fr 1fr;height:10.6rem;padding-top:1.1rem}
+.numero{text-align:center}
+.cifra{position:relative;display:inline-block;font-size:5.8rem;font-weight:800;letter-spacing:-.045em}
+.mas{position:absolute;left:100%;top:0;margin-left:.6rem;font-size:2.3rem;letter-spacing:-.02em;color:var(--sube)}
+.mas .i{width:2.4rem;height:2.4rem;stroke-width:4;margin:-.2rem 0 0 -.1rem}
+.mas.menos{color:var(--baja)} .mas.nada{color:var(--gris)}
+.que .mas{position:static;margin:0 .5rem 0 0;font-size:inherit}
+.que{display:block;margin-top:1.5rem;font-size:1.8rem;color:var(--gris);line-height:1;white-space:nowrap}
+
+/* ───────── tarjetas ───────── */
+.tarjeta{display:block;background:var(--carta);border-radius:2.6rem;position:relative}
+button.tarjeta{transition:scale .4s var(--vivo)} button.tarjeta:active{scale:.972;transition:scale .1s}
+.ro{position:relative;display:block;flex:none;border-radius:50%;width:var(--t,6rem);height:var(--t,6rem);transition:scale .4s var(--vivo)}
+.ro img{width:100%;height:100%}
+.ro .aro{inset:-.55rem;width:calc(100% + 1.1rem);height:calc(100% + 1.1rem);stroke-width:10}
+button:active>.ro{scale:.92;transition:scale .1s}
+
+/* la carrera a la moneda */
+.carrera{height:15rem;padding:1.4rem 1.6rem;display:grid;grid-template-columns:1fr 5.8rem;gap:1.2rem;margin-bottom:1.4rem}
+.carril{display:block;width:100%;position:relative;height:4.06rem;--x:calc((100cqw - 21rem + 1.2rem)*0 + (24rem)*var(--v))}
+.carril::before{content:"";position:absolute;left:0;right:0;top:50%;height:.44rem;translate:0 -50%;background:radial-gradient(circle at 50% 50%,var(--riel) .21rem,transparent .24rem) 100% 0/1.2rem .44rem}
+.carril .hecho{position:absolute;left:0;top:50%;height:.8rem;translate:0 -50%;border-radius:.4rem;background:var(--verde);width:calc(1.8rem + var(--x))}
+.corre{position:absolute;left:0;top:.23rem;translate:var(--x);display:flex;align-items:center;--t:3.6rem}
+.corre .ro{box-shadow:0 0 0 .3rem var(--carta)}
+.corre b{font-size:2.1rem;font-weight:800;letter-spacing:-.025em;background:var(--carta);padding:.4rem .9rem .4rem .9rem;line-height:1}
+.meta{align-self:center;text-align:center;font-size:2.1rem;font-weight:800;letter-spacing:-.025em;line-height:1}
+.meta svg{width:5.8rem;height:5.8rem;margin-bottom:.9rem}
+
+/* el próximo video */
+.fila{height:9.2rem;width:39.8rem;padding:0 1.6rem;display:flex;align-items:center;gap:1.6rem}
+.mira{position:relative;flex:none}
+.ver{position:absolute;right:-.5rem;bottom:-.3rem;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--tinta);color:var(--carta);display:grid;place-items:center;box-shadow:0 0 0 .3rem var(--carta)}
+.ver .i{width:1.4rem;height:1.4rem}
+.cuando{flex:1;font-size:3rem;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
+.salio{display:flex;gap:1.1rem;--t:4rem}
+.ya{position:absolute;right:-.5rem;top:-.5rem;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 .25rem var(--carta)}
+.ya .i{width:1.2rem;height:1.2rem;stroke-width:4.4}
+.puntos{display:flex;gap:.45rem;justify-content:center;margin-top:.6rem}
+.puntos i{width:.65rem;height:.65rem;border-radius:50%;background:var(--c)}
+.puntos i.no{background:none;box-shadow:inset 0 0 0 .13rem var(--gris)}
+
+/* ───────── cada red ───────── */
+.gente{position:absolute;inset-inline:0;top:24.8rem;translate:0 -50%;display:flex;justify-content:center;align-items:flex-end;gap:.9rem}
+.gente .cifra{font-size:4.4rem} .gente .mas{position:static;align-self:flex-start;margin:0 0 0 -.3rem;font-size:2.2rem;font-weight:800;line-height:1;text-box:trim-both cap alphabetic}
+.gente .que{margin:0;font-size:2rem;text-box:trim-both cap alphabetic}
+.dias{height:9.2rem;display:flex;margin-bottom:1.4rem}
+.dias button{flex:1;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.dias i{display:block;width:1.8rem;height:max(.6rem,100%*var(--v));border-radius:.9rem;background:var(--riel);transform-origin:50% 100%;transition:background-color .2s,opacity .2s}
+.dias .ayer i{background:color-mix(in srgb,var(--c) 42%,var(--riel))}
+.dias .hoy i{background:var(--c)}
+.dias .falta i{height:3.6rem;background:none;border:.25rem dashed var(--c)}
+.dias:has(.toca) i{opacity:.4} .dias .toca i{opacity:1;background:var(--tinta)}
+.nueva .dias i{animation:crece .52s calc(var(--i)*13ms) var(--suave) backwards} @keyframes crece{from{transform:scaleY(.02)}}
+.nueva .carril .corre{animation:corre .7s .08s var(--suave) backwards} @keyframes corre{from{translate:0}}
+.nueva .carril .hecho{animation:hecho .7s .08s var(--suave) backwards} @keyframes hecho{from{width:1.8rem}}
+.caras{display:grid;grid-template-columns:repeat(3,1fr);height:15rem;align-items:center;margin-bottom:1.4rem;--t:6.6rem}
+.caras button{display:flex;flex-direction:column;align-items:center;gap:1.4rem}
+.caras b{font-size:2.8rem;font-weight:800;letter-spacing:-.035em;line-height:1;text-box:trim-both cap alphabetic}
+.corona{position:absolute;left:-1rem;top:-1.4rem;width:3.4rem;height:3.4rem;rotate:-24deg;fill:var(--oro);stroke:var(--carta);stroke-width:2.4;paint-order:stroke;stroke-linejoin:round;z-index:1}
+.titulito{flex:1;font-size:1.7rem;line-height:1.24;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.fila>b{font-size:2.6rem;font-weight:800;letter-spacing:-.035em;line-height:1}
+
+/* ───────── pagos: lo que toca primero, más grande ───────── */
+.debe{height:38.8rem;padding-top:24rem;text-align:center;position:relative}
+.debe .cifra{font-size:6rem;transition:font-size .4s var(--suave)}
+.debe .que{font-size:2.1rem;margin-top:1.7rem}
+.debe .acciones{bottom:1.6rem}
+.debe.pide{padding-top:23rem} .debe.pide .cifra{font-size:4.6rem} .debe.pide .que{margin-top:1.3rem;font-size:1.9rem}
+.cuenta{height:12.1rem;padding:0 1.8rem;display:flex;align-items:center;gap:1.6rem;width:39.8rem;margin-bottom:1.4rem;--t:8.2rem}
+.disquito{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;box-shadow:inset 0 0 0 .3rem var(--oro)}
+.disquito.ya-toca{background:var(--oro);color:var(--cafe)}
+.disquito b{font-size:3.2rem;font-weight:800;letter-spacing:-.04em}
+.disquito span{font-size:1.5rem;line-height:1;text-box:trim-both cap alphabetic}
+.cuenta div{flex:1} .cuenta h2{font-size:2.3rem;font-weight:800;letter-spacing:-.025em;line-height:1.1}
+.cuenta p{font-size:1.7rem;color:var(--gris);margin-top:.5rem}
+.cuenta>b{font-size:2.7rem;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
+
+/* ───────── los nombres de abajo, como los modos de la cámara ───────── */
+#tira{position:absolute;inset-inline:0;margin:auto;width:39.8rem;padding:0 1.3rem;bottom:calc(var(--abajo) + 8.6rem);height:4.6rem;display:flex;justify-content:space-between;z-index:4;transition:opacity .2s,visibility 0s}
+.marca{position:absolute;left:0;top:0;height:100%;border-radius:2.3rem;overflow:hidden}
+.marca i{position:absolute;inset:0;background:var(--c);opacity:0}
+#tira button{position:relative;height:100%;font-size:1.65rem;font-weight:700;letter-spacing:-.015em;color:color-mix(in srgb,var(--sobre,var(--tinta)) calc(var(--a,0)*100%),var(--gris))}
+#tira button::before{content:"";position:absolute;inset:-.6rem -1.200rem -.5rem}
+#tira .aviso::after{content:"";position:absolute;opacity:calc(1 - var(--a,0)*1.5);right:-1.200rem;top:.3rem;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--oro);box-shadow:0 0 0 .3rem var(--fondo)}
+#tira .aviso.malo::after{background:var(--rojo)}
+
+/* ───────── hablar: una sola pieza que se estira y se encoge ───────── */
+#voz{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--abajo) + .6rem);height:6.8rem;width:19.6rem;border-radius:3.4rem;background:light-dark(#111,#f0f0f0);color:light-dark(#fff,#0c0c0c);z-index:12;overflow:hidden;transition:width .5s var(--suave),scale .4s var(--vivo),background-color .25s}
+#voz:has(.hablame:active){scale:.95;transition:width .5s var(--suave),scale .1s}
+.hablame{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:1rem;width:100%;font-size:2.4rem;font-weight:800;letter-spacing:-.028em;transition:opacity .16s}
+.hablame svg{width:2.9rem;height:2.9rem}
+.oye{position:absolute;inset-block:0;width:39.8rem;left:50%;translate:-50% 0;display:flex;align-items:center;justify-content:space-between;padding:0 .8rem;opacity:0;visibility:hidden;transition:opacity .12s}
+.redondo{width:5.2rem;height:5.2rem;border-radius:50%;display:grid;place-items:center;flex:none;transition:scale .4s var(--vivo)} .redondo:active{scale:.88;transition:scale .1s}
+.manda{background:var(--azul);color:#fff} .manda svg{width:2.8rem;height:2.8rem;stroke-width:3.2} .deja{color:light-dark(#a5a5ab,#707076)}
+.ondas{display:flex;align-items:center;gap:.46rem;height:4rem}
+.ondas i{width:.42rem;height:100%;border-radius:.3rem;background:currentColor;transform:scaleY(.1)}
+[data-voz=oye] #voz{width:39.8rem} [data-voz=oye] .hablame{opacity:0;visibility:hidden} [data-voz=oye] .oye{opacity:1;visibility:visible;transition:opacity .25s .12s}
+[data-voz=escribe] #voz{width:39.8rem;background:var(--boton)} [data-voz=escribe] .hablame{opacity:0;visibility:hidden}
+#escrito{position:absolute;inset-block:0;left:50%;translate:-50% 0;width:39.8rem;padding:0 .8rem 0 2.4rem;display:flex;align-items:center;gap:1rem;color:var(--tinta)}
+#escrito input{flex:1;min-width:0;font:inherit;font-size:2.2rem;color:inherit;background:none;border:0;outline:0;-webkit-user-select:text;user-select:text}
+
+/* ───────── lo que se abre encima ───────── */
+.encima{position:absolute;inset:0;z-index:10;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s,translate .4s var(--suave)}
+[data-charla] #charla,[data-visor] #visor{opacity:1;visibility:visible;transition:opacity .22s,translate .4s var(--suave)}
+[data-charla] #tira,[data-visor] #tira{opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+#hoja,#luces{transition:scale .5s var(--suave)} [data-charla] #hoja{scale:.95}
+.lado{position:absolute;bottom:calc(var(--abajo) + 1.1rem);width:5.8rem;height:5.8rem;border-radius:50%;background:var(--boton);display:grid;place-items:center;opacity:0;visibility:hidden;scale:.6;z-index:11;transition:opacity .15s,visibility 0s .15s,scale .45s var(--vivo)}
+.lado .i{width:2.6rem;height:2.6rem} .lado.izq{left:3rem} .lado.der{right:3rem} .lado:active{scale:.88!important}
+[data-charla]:not([data-voz]) #charla .lado,[data-visor]:not([data-charla]) #visor .lado{opacity:1;visibility:visible;scale:1;transition:opacity .2s .1s,scale .45s .1s var(--vivo)}
+
+/* la conversación */
+#charla{background:light-dark(#f2f2f4f2,#0b0b0bf0);-webkit-backdrop-filter:blur(3rem) saturate(1.4);backdrop-filter:blur(3rem) saturate(1.4)}
+.aliento{position:absolute;inset-inline:-14rem;bottom:-27rem;height:62rem;background:radial-gradient(closest-side,light-dark(color-mix(in srgb,var(--azul) 45%,transparent),color-mix(in srgb,var(--azul) 72%,transparent)),transparent);opacity:0;transform:scale(calc(.86 + var(--n,.4)*.2));transition:opacity .5s;pointer-events:none}
+[data-voz=oye] .aliento{opacity:1}
+.hilo{position:absolute;inset:0;bottom:calc(var(--abajo) + 8.6rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+  -webkit-mask:linear-gradient(#0000 calc(var(--arriba) - 1rem),#000 calc(var(--arriba) + 2rem),#000 calc(100% - 3rem),#0000);mask:linear-gradient(#0000 calc(var(--arriba) - 1rem),#000 calc(var(--arriba) + 2rem),#000 calc(100% - 3rem),#0000)}
+.hilo::-webkit-scrollbar{display:none}
+.turno{min-height:100%;padding:calc(var(--arriba) + 4.4rem) 2.4rem 3rem;position:relative}
+.vivo{font-size:4.6rem;font-weight:800;letter-spacing:-.038em;line-height:1.09;transform-origin:100% 0}
+.vivo.espera{color:var(--gris)} .vivo span{animation:nace .22s ease-out backwards} .vivo .duda{opacity:.5}
+@keyframes nace{from{opacity:0;transform:translateY(.25em)}}
+.vivo span{display:inline-block;white-space:pre}
+.el{width:fit-content;max-width:31rem;margin-left:auto;background:var(--azul);color:#fff;font-size:2.2rem;letter-spacing:-.012em;line-height:1.24;padding:1.3rem 1.9rem 1.4rem;border-radius:2.7rem 2.7rem .9rem 2.7rem;transform-origin:100% 0}
+.ella{margin-top:3.2rem;display:flex;align-items:center;gap:1.8rem;--t:8.8rem}
+.boca{background:var(--verde);color:#fff;display:grid;place-items:center} .boca:active{scale:.93}
+.boca .i{width:3.8rem;height:3.8rem;grid-area:1/1}
+.barras{display:flex;gap:.55rem;align-items:center;height:3.6rem}
+.barras i{width:.75rem;height:100%;border-radius:.4rem;background:#fff;animation:barra .5s ease-in-out infinite alternate;animation-delay:calc(var(--n)*-.37s);animation-duration:calc(.42s + var(--n)*.07s)}
+@keyframes barra{from{transform:scaleY(.24)}to{transform:scaleY(1)}}
+.piensa{display:flex;gap:.8rem} .piensa i{width:1.25rem;height:1.25rem;border-radius:50%;background:#fff;animation:salta 1.05s ease-in-out infinite;animation-delay:calc(var(--n)*.16s)}
+@keyframes salta{0%,62%,to{transform:none;opacity:.6}30%{transform:translateY(-.9rem);opacity:1}}
+.muestra{flex:1;--t:6rem;animation:entra .5s var(--suave) backwards} @keyframes entra{from{opacity:0;transform:translateX(-1.4rem) scale(.94)}}
+.muestra .fila{width:auto;height:8.8rem;gap:1.8rem} .muestra .fila>b{flex:1;font-size:3.2rem;white-space:nowrap}
+.donde{font-size:1.7rem;font-weight:700;color:light-dark(var(--c),color-mix(in srgb,var(--c) 62%,#fff))}
+.dicho{margin-top:2.8rem;font-size:3.4rem;font-weight:800;letter-spacing:-.032em;line-height:1.17}
+.dicho span{visibility:hidden} .dicho .ya-va{visibility:visible;animation:asoma .2s ease-out} @keyframes asoma{from{opacity:0}}
+.cursor{display:inline-block;width:.5rem;height:.84em;border-radius:.3rem;background:var(--verde);vertical-align:-.06em;margin-left:.6rem;animation:late 1.1s ease-in-out infinite} @keyframes late{50%{opacity:.2}}
+
+/* ver el video antes de que salga */
+#visor{background:#000;color:#fff;--tinta:#f2f2f2;--gris:#b9b9be;--boton:#ffffff26;--carta:#1b1b1d;overflow:hidden}
+.ambiente{position:absolute;inset:0;background:radial-gradient(40rem 52rem at 50% 32rem,color-mix(in srgb,var(--c) 46%,#000),#000 88%)}
+.cuadro{position:absolute;top:calc(var(--arriba) + 1.8rem);left:50%;width:29.4rem;height:52.2rem;margin-left:-14.7rem;border-radius:3rem;overflow:hidden;background:#000;box-shadow:0 2.4rem 6rem #0008}
+.cuadro{background:linear-gradient(#fff3,#fff0 40%,#0000 55%,#0005) var(--c);transition:background-color .3s}
+.escena{position:absolute;inset:0;width:100%;height:100%;fill:#fff;stroke:none;opacity:.2} .escena .rueda,.escena .flota,.escena .brilla{animation:gira 14s linear infinite paused;transform-box:fill-box;transform-origin:50% 50%} .escena .flota{animation:flota 3s ease-in-out infinite alternate paused} .escena .brilla{animation:brilla 1.1s ease-in-out infinite alternate paused;animation-delay:calc(var(--n,0)*-.4s)} [data-visor=corre] .escena *{animation-play-state:running!important}
+@keyframes flota{to{transform:translate(-1.4rem,1rem) rotate(-6deg)}} @keyframes brilla{to{opacity:.25;transform:scale(.6)}}
+.cuadro .ro{position:absolute;left:50%;top:50%;--t:21rem;translate:-50% -54%;box-shadow:0 0 0 .7rem #ffffff40,0 2rem 5rem #0006;overflow:clip} .cuadro img{scale:var(--z,1)}
+[data-visor=corre] .cuadro .ro{animation:actua 1.15s ease-in-out infinite alternate} @keyframes actua{from{transform:rotate(-3deg) translateY(.5rem)}to{transform:rotate(3deg) translateY(-.6rem) scale(1.03)}}
+.dale{position:absolute;inset:0;width:100%} .dale span{position:absolute;left:50%;top:50%;margin:3.4rem 0 0 3.6rem;width:7.6rem;height:7.6rem;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;box-shadow:0 .8rem 2.4rem #0004;transition:opacity .2s,scale .4s var(--vivo)} .dale .i{width:3.6rem;height:3.6rem} .dale:active span{scale:.92}
+[data-visor=corre] .dale span{opacity:0;scale:.7}
+.donde-salio{position:absolute;inset:auto 1.800rem 2rem;display:grid;gap:.8rem} .donde-salio span{display:flex;justify-content:space-between;align-items:center;height:4.200rem;padding:0 1.600rem;border-radius:2.100rem;background:var(--c);font-size:1.800rem;font-weight:700} .donde-salio .i{width:2rem;height:2rem;stroke-width:3.600}
+.avance{position:absolute;inset:auto 2rem 1.8rem;height:.5rem;border-radius:.3rem;background:#ffffff40;overflow:hidden} .avance i{display:block;height:100%;width:100%;border-radius:inherit;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+.programa{position:absolute;inset-inline:1.6rem;top:calc(var(--arriba) + 62.200rem);display:flex;justify-content:space-between;--t:5.6rem}
+.programa button{width:7.4rem;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.9rem;color:var(--gris);font-size:1.6rem;font-weight:700;letter-spacing:-.01em;line-height:1.15;opacity:.62;transition:opacity .2s}
+.programa .este{opacity:1;color:#fff} .programa .este .ro{box-shadow:0 0 0 .3rem #000,0 0 0 .6rem #fff}
+.programa .ya{box-shadow:0 0 0 .25rem #1a1a1a}
+.lema{position:absolute;inset-inline:0;top:calc(var(--arriba) + 56.6rem);text-align:center;font-size:3.6rem;font-weight:800;letter-spacing:-.028em;line-height:1}
+
+/* ───────── cuando todavía no hay datos ───────── */
+.hueso{display:inline-block;background:var(--hueso);color:transparent!important;border-radius:1.2rem;animation:respira 1.3s ease-in-out infinite alternate} @keyframes respira{to{opacity:.45}}
+[data-estado=sin] .numeros,[data-estado=sin] .carrera,[data-estado=sin] #p-inicio .fila{opacity:.45}
+[data-estado=sin] .mas{display:none}
+.espera-gira{position:absolute;inset:0;width:100%!important;height:100%!important;fill:none;stroke:var(--tinta);stroke-width:4.5;stroke-linecap:round;animation:gira 1.1s linear infinite}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01s!important;transition-delay:0s!important;animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+
+/* ───────── lo que la muestra no traía: unir, avisos, leer y los botones de la charla ───────── */
+.pildora[aria-disabled=true]{opacity:.42}
+.pildora{position:relative;overflow:hidden}
+.pildora.vence::after{content:"";position:absolute;inset:auto 0 0;height:.6rem;background:currentColor;opacity:.7;transform-origin:left;animation:acaba 5s linear forwards} @keyframes acaba{to{transform:scaleX(0)}}
+.late{animation:late2 .35s 2} @keyframes late2{50%{scale:1.3}}
+.titulo{cursor:pointer}
+#puerta{position:absolute;inset:0;z-index:20;background:var(--fondo);padding:calc(var(--arriba) + 4rem) 1.6rem 0;display:flex;flex-direction:column;align-items:center;gap:2.4rem}
+#p-disco{position:relative;width:16rem;height:16rem;border-radius:50%;background:var(--c);color:var(--sobre,#fff);display:grid;place-items:center;flex:none}
+#p-disco>svg:first-child{width:8.4rem;height:8.4rem}
+#p-disco .chapa{right:-.4rem}
+#p-frase{font-size:3.4rem;font-weight:800;letter-spacing:-.028em;line-height:1.1;text-align:center}
+.pila{width:100%;display:grid;gap:1.4rem}
+.pila .pildora{max-width:none;width:100%;height:6.4rem}
+#pegado{display:block;width:100%;height:9.2rem;border:.2rem dashed var(--gris);border-radius:2.2rem;background:var(--carta);color:var(--tinta);font:inherit;font-size:1.9rem;padding:1.4rem;resize:none;-webkit-user-select:text;user-select:text}
+#velo{position:absolute;inset:0;z-index:24;background:#0009}
+#leer{position:absolute;inset:auto 0 0;z-index:25;background:var(--carta);border-radius:2.6rem 2.6rem 0 0;padding:2.4rem 2.2rem calc(var(--abajo) + 1.6rem);max-height:72%;overflow-y:auto;overscroll-behavior:contain;font-size:2.2rem;line-height:1.42;-webkit-user-select:text;user-select:text;white-space:pre-line;overflow-wrap:anywhere}
+#dicho{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:30;background:var(--tinta);color:var(--fondo);border-radius:2rem;padding:1.5rem 2.2rem;font-size:2rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%} #dicho.ya{opacity:1}
+.toques{display:flex;margin-top:2.4rem;height:5.8rem} .toques .pildora{flex:none;padding:0 2.8rem;background:var(--azul);color:#fff;font-size:2.1rem}
+.hablame.nuevo svg{color:var(--oro)}
+.fila.muchos .cuando{font-size:2.4rem} .fila.muchos .salio{--t:3.2rem;gap:.9rem}
+.cuadro .lee-titulo{position:absolute;inset:auto 1.8rem 2.4rem;font-size:2.1rem;font-weight:800;line-height:1.2;text-align:center;text-wrap:balance}
+.dias:not(:has([data-hay])) i{opacity:.55}
 </style>
 </head>
 <body>
-<main id="tel"><div id="pan">
-  <p id="hora"></p>
-  <button id="oir" aria-label="Escuchar"><svg class="aro" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.915"/></svg><svg id="dibujo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><span id="play"></span></button>
-  <button id="frase" aria-live="polite"></button>
-  <div id="nums" class="diario"><p><b id="vistas"></b><span>vistas hoy</span></p><p><b id="subs"></b><span>suscriptores hoy</span></p></div>
-  <button class="caja diario" id="meta" aria-label="Camino a monetizar"></button>
-  <button class="caja diario" id="prox" aria-label="Próximo video"><span class="cara" id="cara0"></span><img class="cara" id="cara" alt="" hidden><b id="cuando"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
-  <button class="caja diario" id="ped"><span class="bola"></span><span id="pedfrase"></span></button>
-  <div id="pie" class="diario"><button class="op" id="no"></button><button id="mic" aria-label="Pedir algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button class="op" id="si"></button></div>
-  <div class="pila" id="entrar" hidden><textarea id="pegado" aria-label="Pega aquí lo que copiaste del correo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button class="grande" id="pegar">Pegar</button></div>
-  <div class="pila" id="avisar" hidden><button class="grande" id="activar"></button><button class="grande dos" id="luego"></button></div>
-</div>
-<div id="velo" hidden></div>
-<form class="hoja" id="escribe" hidden><textarea id="pedido" enterkeyhint="send" aria-label="Tu pedido" placeholder="Háblame o escribe"></textarea><button class="grande">Enviar</button></form>
-<div class="hoja" id="lista" hidden></div>
-<div class="hoja" id="leer" hidden></div>
-<div id="dicho" role="status"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="oir" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6a1.300 1.300 0 0 0 2 1.100l10.400-6.800a1.300 1.300 0 0 0 0-2.200L9.500 4.100a1.300 1.300 0 0 0-2 1.100Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pausa" viewBox="0 0 24 24"><path d="M8 5.800v12.400M16 5.800v12.400" stroke-width="4.600"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="8.200" y="1.800" width="7.600" height="13" rx="3.800" fill="currentColor" stroke="none"/><path d="M4.900 11.300a7.100 7.100 0 0 0 14.200 0M12 18.600V22M8.600 22h6.800" stroke-width="2.100"/></symbol>
+  <symbol id="sube" viewBox="0 0 24 24"><path d="M12 19.500V4.800M5.400 11.200 12 4.600l6.600 6.600"/></symbol>
+  <symbol id="baja" viewBox="0 0 24 24"><path d="M12 4.500v14.700M5.400 12.800l6.600 6.600 6.600-6.600"/></symbol>
+  <symbol id="cierra" viewBox="0 0 24 24"><path d="M6.200 6.200l11.600 11.600M17.800 6.200 6.200 17.800"/></symbol>
+  <symbol id="cae" viewBox="0 0 24 24"><path d="M4.800 8.800 12 16l7.200-7.200"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.800l4.500 4.500L19 7.500"/></symbol>
+  <symbol id="otra" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.400-5.700M20.300 2.800v4.800h-4.800"/></symbol>
+  <symbol id="teclado" viewBox="0 0 24 24"><rect x="1.800" y="5" width="20.400" height="14" rx="3.200" stroke-width="2.100"/><path d="M6.200 9.700h.01M10.100 9.700h.01M13.900 9.700h.01M17.800 9.700h.01M8.300 14.400h7.400" stroke-width="2.400"/></symbol>
+  <symbol id="corona" viewBox="0 0 24 24"><path d="M3.200 8.600l4.300 3L12 4.800l4.500 6.800 4.300-3-1.600 9.800H4.800Z"/></symbol>
+  <symbol id="moneda" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" fill="#ffb81f"/><circle cx="28" cy="28" r="22.600" fill="none" stroke="#e09a08" stroke-width="2.200"/><path d="M28 14.200v27.600M34.600 22c-1-2.300-3.400-3.600-6.600-3.600-3.900 0-6.700 1.900-6.700 4.900 0 6.500 13.600 2.900 13.600 9.600 0 3.100-2.900 5-6.900 5-3.500 0-6-1.300-7-3.700" fill="none" stroke="#3a2500" stroke-width="3.700" stroke-linecap="round"/></symbol>
+  <symbol id="d-foco" viewBox="0 0 100 100"><path d="M38 62c0-7-10-11-10-25a22 22 0 0 1 44 0c0 14-10 18-10 25" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><rect x="32" y="60" width="36" height="10" rx="5"/><rect x="34" y="73" width="32" height="10" rx="5"/><rect x="39" y="86" width="22" height="9" rx="4.500"/></g></symbol>
+  <symbol id="d-mal" viewBox="0 0 100 100"><path d="M50 19v37" stroke="currentColor" stroke-width="15" stroke-linecap="round"/><circle cx="50" cy="80" r="8.500" fill="currentColor"/></symbol>
+  <symbol id="d-sin" viewBox="0 0 100 100"><path d="M11.8 41.8A54 54 0 0 1 16.9 37.3M39.0 27.1A54 54 0 0 1 88.2 41.8M28.1 58.1A31 31 0 0 1 32.4 54.5M60.0 50.6A31 31 0 0 1 71.9 58.1M18 21L77 87" fill="none" stroke="currentColor" stroke-width="9.5" stroke-linecap="round"/><circle cx="50" cy="80" r="7.5" fill="currentColor"/></symbol>
+</svg>
+
+<main id="app">
+  <div id="luces" aria-hidden="true"></div>
+  <div id="hoja"><div class="cabina"><button id="disco" aria-label="Escuchar"></button></div></div>
+  <nav id="tira" aria-label="Páginas"></nav>
+
+  <section id="visor" class="encima" aria-label="El video antes de salir">
+    <div class="ambiente"></div>
+    <div class="cuadro"><svg class="escena" viewBox="0 0 294 522" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><span class="ro"><img alt=""></span><button class="dale" aria-label="Ver"><span><svg class="i"><use href="#oir"/></svg></span></button><p class="lee-titulo"></p></div>
+    <p class="lema"></p>
+    <div class="programa"></div>
+    <button class="lado izq" data-cierra aria-label="Cerrar"><svg class="i"><use href="#cae"/></svg></button>
+  </section>
+
+  <section id="charla" class="encima" aria-label="Conversación">
+    <div class="aliento" aria-hidden="true"></div>
+    <div class="hilo"></div>
+    <button class="lado izq" data-cierra aria-label="Cerrar"><svg class="i"><use href="#cae"/></svg></button>
+    <button class="lado der" data-escribe aria-label="Escribir"><svg class="i"><use href="#teclado"/></svg></button>
+  </section>
+
+  <div id="voz">
+    <button class="hablame"><svg class="i" aria-hidden="true"><use href="#mic"/></svg>Háblame</button>
+    <div class="oye">
+      <button class="redondo deja" aria-label="Cancelar"><svg class="i"><use href="#cierra"/></svg></button>
+      <span class="ondas" aria-hidden="true"></span>
+      <button class="redondo manda" aria-label="Mandar"><svg class="i"><use href="#sube"/></svg></button>
+    </div>
+    <form id="escrito" hidden><input enterkeyhint="send" autocomplete="off" aria-label="Escribe"><button class="redondo manda" aria-label="Mandar"><svg class="i"><use href="#sube"/></svg></button></form>
+  </div>
+
+  <section id="puerta" hidden><button id="p-disco" aria-label="Escuchar"></button><h1 id="p-frase" aria-live="polite"></h1>
+    <div class="pila" id="entrar" hidden><textarea id="pegado" aria-label="Pega aquí lo que copiaste del correo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button class="pildora fuerte" id="pegar">Pegar</button></div>
+    <div class="pila" id="avisar" hidden><button class="pildora fuerte" id="activar"></button><button class="pildora" id="luego"></button></div></section>
+  <div id="velo" hidden></div><div id="leer" hidden></div><div id="dicho" role="status"></div>
 </main>
+
 <script src="logica.js"></script>
+<script src="oido.js"></script>
+<script src="charla.js"></script>
 <script>
 'use strict';
 {
-const $ = i => document.getElementById(i), css = document.documentElement.style, L = Logica;
+const L = Logica, I = i => document.getElementById(i);
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const app = $('#app'), hoja = $('#hoja'), disco = $('#disco'), tira = $('#tira'), charla = $('#charla'), hilo = $('.hilo'), visor = $('#visor');
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const entre = (x, a, b) => Math.min(b, Math.max(a, x)), mezcla = (a, b, f) => a + (b - a) * f, espera = ms => new Promise(r => setTimeout(r, ms));
+const seguro = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ico = (id, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const ARO = '<svg class="aro" viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="113" opacity=".16"/><circle class="va" cx="116" cy="116" r="113" pathLength="100" stroke-dasharray="0 200"/></svg>';
+
+/* ═════════ los datos ═════════ */
+const C = { soplon: { nombre: 'Tuerca', cara: 'caras/soplon.png' }, llamastro: { nombre: 'Llamastro', cara: 'caras/llamastro.png' }, tribunal: { nombre: 'Tribunal', cara: 'caras/tribunal.png' } }, REDES = ['youtube', 'facebook', 'tiktok'];
+const PAG = ['pagos', 'inicio', ...REDES];                       // Inicio al medio: a un lado los pagos, al otro las redes
+const NOMBRE = { pagos: 'Pagos', inicio: 'Inicio', youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok' };
+const GENTE = { youtube: 'suscriptores', facebook: 'seguidores', tiktok: 'seguidores' };
+const COLOR = { pagos: 'var(--oro)', youtube: 'var(--youtube)', facebook: 'var(--facebook)', tiktok: 'var(--tiktok)' };
+const MES = { ene: 'enero', feb: 'febrero', mar: 'marzo', abr: 'abril', may: 'mayo', jun: 'junio', jul: 'julio', ago: 'agosto', sep: 'septiembre', oct: 'octubre', nov: 'noviembre', dic: 'diciembre' };
+const URGE = 3;                                                  // desde cuántos días antes se enciende la alerta de pago
+
+/* 1475 → 1,475 · 1284530 → 1.28 M · lo que no se sabe → – (nunca un cero inventado) */
+const num = x => x == null ? '–' : x >= 1e6 ? (x / 1e6).toFixed(x < 1e7 ? 2 : 1).replace(/\.?0+$/, '') + ' M' : String(x).replace(/\B(?=(\d{3})+$)/g, ',');
+/* la letra más grande que cabe */
+const talla = (t, tope, ancho) => Math.min(tope, ancho / [...t].reduce((a, c) => a + (/[.,]/.test(c) ? .26 : c === ' ' ? .2 : c === 'M' ? .86 : c === '/' ? .3 : .585), 0)).toFixed(2) + 'rem';
+const cara = (c, extra = '') => `<span class="ro"><img src="${C[c].cara}" alt="${C[c].nombre}">${extra}</span>`;
+const dia = d => d.replace(/(\d+) (\w+)/, (_, n, m) => `${n} de ${MES[m] || m}`);
+
+/* números y plata para decirlos en voz alta */
+const UNI = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(' ');
+const DEC = ',,,treinta,cuarenta,cincuenta,sesenta,setenta,ochenta,noventa'.split(','), CEN = ',ciento,doscientos,trescientos,cuatrocientos,quinientos,seiscientos,setecientos,ochocientos,novecientos'.split(',');
+function letras(n, forma = '') {
+  if (!Number.isFinite(n)) return 'no sé cuántos'; if (n < 0) return 'menos ' + letras(-n, forma); n = Math.round(n);
+  const tres = x => x === 100 ? 'cien' : [CEN[x / 100 | 0], x % 100 < 30 ? (x % 100 ? UNI[x % 100] : '') : DEC[x % 100 / 10 | 0] + (x % 10 ? ' y ' + UNI[x % 10] : '')].filter(Boolean).join(' ');
+  const mm = n / 1e6 | 0, mi = n % 1e6 / 1e3 | 0;
+  let t = [mm && (mm === 1 ? 'un millón' : tres(mm) + ' millones'), mi && (mi === 1 ? 'mil' : tres(mi) + ' mil'), n % 1e3 && tres(n % 1e3)].filter(Boolean).join(' ') || 'cero';
+  t = t.replace(/veintiuno (?=mil)/, 'veintiún ').replace(/uno (?=mil)/, 'un ');
+  return forma === 'f' ? t.replace(/cientos/g, 'cientas').replace(/quinientos/g, 'quinientas').replace(/uno$/, 'una') : forma === 'm' ? t.replace(/veintiuno$/, 'veintiún').replace(/uno$/, 'un') : t;
+}
+function plata(m) {
+  const x = /^(\D+?)\s*([\d,]+)(?:\.(\d+))?$/.exec(m); if (!x) return seguro(m); const [, signo, e, c] = x, n = +e.replace(/,/g, ''), dolar = /US/.test(signo);
+  return `${letras(n, 'm')} ${dolar ? 'dólar' : 'sol'}${n === 1 ? '' : 'es'}${+c ? ' con ' + letras(+c) : ''}`;
+}
+const fecha = d => { const [n, m] = d.split(' '); return `el ${n === '1' ? 'primero' : letras(+n)} de ${MES[m] || m}`; };
+const faltan = n => n === 0 ? 'Es hoy' : n === 1 ? 'Es mañana' : `Faltan ${letras(n)} días`;
+
 const TRAZO = {
   idea: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.500 10.900V15h7v-1.100A6 6 0 0012 3z"/>',
   ok: '<path d="M4 12.5l5.500 5.500L20 7"/>',
@@ -132,8 +424,6 @@ const TRAZO = {
   campana: '<path d="M6 16V11a6 6 0 0112 0v5l1.500 2h-15zM10.500 21h3"/>',
 };
 const dibuja = (k, ancho = 2.6) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRAZO[k]}</svg>`;
-const TOCA = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>', PARA = '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg>';
-const MONEDA = '<svg viewBox="0 0 24 24" aria-label="Meta"><circle cx="12" cy="12" r="11" fill="#fbb315"/><path d="M15 8.500c-1-1-5.500-1.300-5.500 1.200 0 2.600 5.500 1.300 5.500 4 0 2.500-5 2.200-6 .8M12 5.500v13" fill="none" stroke="#0b0b0b" stroke-width="1.700" stroke-linecap="round"/></svg>';
 
 // ── Lo guardado en el teléfono. El sitio se comparte con otra aplicación: todo lleva «mf.» ──
 const lee = k => { try { return JSON.parse(localStorage.getItem('mf.' + k)); } catch (e) { return null; } };
@@ -146,50 +436,8 @@ if (union().canal) pon('union', null);               // lo dejó la versión de 
 let ultimo = lee('ultimo'); if (ultimo) { const r = L.limpio(ultimo.r); ultimo = r && ultimo.recibido > 0 ? { r, recibido: ultimo.recibido } : null; }
 let red = 'bien', primera = true, vacias = 0, tropiezo = false, oida = null, detalle = false, aviso = null, pintado = {}, version = false, orden = null;
 
-// ── Voz: la del teléfono, y solo suena si arranca con el toque ──
-let suena = null;
-const aro = p => { document.querySelector('.aro circle').style.strokeDashoffset = 100 - p * 100; };
-function calla(entera) {
-  const s = suena;
-  if (!s) return;
-  suena = null; clearInterval(s.guardia); aro(0); despierto(false);
-  try { speechSynthesis.cancel(); } catch (e) {}
-  if (entera && s.alFinal) s.alFinal();
-  pinta();
-}
-// Una propuesta dura más que lo que tarda el teléfono en bloquearse, y al bloquearse se calla
-let vela = null;
-async function despierto(si) {
-  const antes = vela; vela = null;
-  try { if (antes) (await antes).release(); } catch (e) {}
-  if (si && navigator.wakeLock) { const mia = vela = navigator.wakeLock.request('screen'); mia.catch(() => {}); }
-}
-function habla(quien, texto, alFinal) {
-  const sigue = suena && (quien === 'oir' || suena.quien === quien);
-  calla();
-  if (sigue) return;
-  const lista = L.frases(texto);
-  if (!window.speechSynthesis || !lista.length) return di('Aquí no hay voz');
-  const s = suena = { quien, frase: v.frase, alFinal, dichas: 0, quieta: 0, empezo: Date.now(), piezas: [] }, voz = L.mejorVoz(speechSynthesis.getVoices());
-  lista.forEach((f, i) => {
-    const u = new SpeechSynthesisUtterance(f);
-    u.lang = voz ? voz.lang : 'es-MX'; if (voz) u.voice = voz;
-    u.onstart = () => { if (suena === s) { s.dichas = i + 1; aro((i + 1) / lista.length); } };
-    u.onerror = () => { if (suena === s) calla(); };
-    if (i === lista.length - 1) u.onend = () => { if (suena === s) calla(true); };
-    s.piezas.push(u);                 // si nadie las sujeta, el teléfono las olvida a medio leer y nunca avisa que acabó
-    speechSynthesis.speak(u);
-  });
-  // El iPhone a veces la corta y no avisa: si queda muda, el botón vuelve a play
-  s.guardia = setInterval(() => {
-    s.quieta = speechSynthesis.speaking || speechSynthesis.pending ? 0 : s.quieta + 1;
-    if (suena === s && s.quieta > 3 && (s.dichas || Date.now() - s.empezo > 4000)) calla();
-  }, 400);
-  aro(.02); despierto(true); pinta();
-}
-try { speechSynthesis.getVoices(); } catch (e) {}      // el iPhone las carga recién cuando se le piden
 
-let reloj; function di(t) { $('dicho').textContent = t; $('dicho').className = 'ya'; clearTimeout(reloj); reloj = setTimeout(() => { $('dicho').className = ''; }, 2600); }
+let reloj; function di(t) { I('dicho').textContent = t; I('dicho').className = 'ya'; clearTimeout(reloj); reloj = setTimeout(() => { I('dicho').className = ''; }, 2600); }
 
 // ── Hablar con el vigilante ──
 async function llama(datos, url = lee('panel')) {
@@ -263,7 +511,7 @@ async function une(u) {
 async function recibe(texto, conBoton) {
   const s = L.saca(texto), u = union();
   if (!s.url && !s.pin) { if (conBoton) { aviso = { frase: 'Copia otra vez', oir: `Eso no es lo que necesito. ${COPIA}` }; pinta(); } return; }
-  const n = { panel: s.url || u.panel, pin: s.pin || u.pin }; $('pegado').value = '';
+  const n = { panel: s.url || u.panel, pin: s.pin || u.pin }; I('pegado').value = '';
   if (n.panel && n.pin) n.clave = u.clave && u.panel === n.panel && u.pin === n.pin ? u.clave : hexa(crypto.getRandomValues(new Uint8Array(32)));
   if (!pon('union', n) || union().clave !== n.clave) { aviso = { frase: 'No pude guardar', oir: 'Tu teléfono no me deja guardar. Mira si le queda espacio y vuelve a pegar.' }; return pinta(); }
   if (!n.clave) {
@@ -322,7 +570,7 @@ async function renueva(avisos) {
   } catch (e) {} finally { ocupado = false; }
 }
 
-// ── Pintar ──
+
 const PANTALLAS = {
   inicio: { color: 'idea', dibujo: 'comparte', frase: 'Ponla en inicio', oir: 'Primero ponla con tus aplicaciones. Toca compartir, el cuadrito con la flecha hacia arriba; si no lo ves, toca antes los tres puntos. Baja y elige Agregar a inicio. Después ábrela desde su icono nuevo, no desde aquí.' },
   unir: { color: 'idea', dibujo: 'celu', frase: 'Une tu iPhone', oir: 'Abre el correo que te llegó. Deja el dedo sobre el enlace y toca Copiar enlace. Vuelve aquí y toca Pegar. Si el teléfono pregunta, toca Pegar otra vez. Si no te llegó ningún correo, pide en tu chat de la fábrica que abran la entrada.' },
@@ -333,65 +581,443 @@ function modo() {
   return !lee('clave') || desunido() || union().clave ? 'unir' : etapa ? 'avisos' : 'diario';
 }
 const mira = () => L.vista({ ultimo: ultimo, pendientes: pendientes(), despues: lee('despues'), ahora: Date.now(), red, primera, oida });
-const cambia = (id, k, v) => { const c = id + k; if (pintado[c] !== v) { pintado[c] = v; k === 'html' ? $(id).innerHTML = v : $(id)[k] = v; } };
-function boton(id, b) {
-  const e = $(id);
-  if (b) cambia(id, 'textContent', b.texto);
-  e.classList.toggle('hay', !!b); e.classList.toggle('corre', !!(b && b.corre)); e.setAttribute('aria-disabled', !!(b && b.apagado));
+
+/* ═════════ de lo que contesta el Panel a lo que se pinta ═════════ */
+let D = null, v = null, pagado = null;
+const nada = l => l.filter(x => typeof x === 'number'), suma = l => nada(l).length ? nada(l).reduce((a, b) => a + b, 0) : null;
+const horaDe = ms => L.cuando(new Date(ms).toISOString(), Date.now()).split(' ')[1];
+const clavePago = p => `${p.que}|${p.iso}`;
+function datos() {
+  const r = ultimo && ultimo.r || {}, ahora = Date.now(), paso = r.hora ? L.dia(ahora) - L.dia(Date.parse(r.hora)) : 0, fresco = !!r.hora && paso === 0, redes = {};
+  for (const k of REDES) {
+    const x = r.redes && r.redes[k] || {}, dias = x.dias || Array(14).fill(null), can = x.canales || [];
+    redes[k] = { vistas_hoy: fresco ? x.hoy ?? null : null, ayer: fresco ? x.ayer ?? null : null, ganados_hoy: fresco ? x.seg_hoy ?? null : null, seguidores: x.seg ?? null, falta: x.falta || null, mejor: x.mejor || null,
+      dias: paso > 0 ? [...dias.slice(paso), ...Array(Math.min(14, paso)).fill(null)].slice(-14) : dias,
+      canales: [...can, ...L.CANALES.filter(c => !can.some(o => o.canal === c)).map(c => ({ canal: c }))].map(c => ({ canal: c.canal, hoy: fresco ? c.hoy ?? null : null, seguidores: c.seg ?? null, vistas: c.vistas ?? null })) };
+    // TikTok tarda en dar lo de hoy: mientras tanto, el total de sus videos de los últimos 30 días
+    redes[k].total = k === 'tiktok' && redes[k].vistas_hoy == null ? suma(redes[k].canales.map(c => c.vistas)) : null;
+  }
+  const subs = suma(v.meta.map(c => c.subs)), hayRedes = REDES.some(k => redes[k].seguidores != null), y = redes.youtube, f = redes.facebook;
+  const vistas = fresco && Number.isFinite(r.vistas) ? r.vistas : null, crudas = r.salidas || (r.proximo && r.proximo.canal ? [{ canal: r.proximo.canal, hora: r.proximo.hora, titulo: '', salio: false }] : []);
+  const sal = crudas.map(s => ({ ...s, ms: Date.parse(s.hora) })).filter(s => C[s.canal] && s.ms).sort((a, b) => a.ms - b.ms), pon1 = s => ({ canal: s.canal, titulo: s.titulo || '', cuando: L.cuando(s.hora, ahora), dia: L.cuando(s.hora, ahora).split(' ')[0], hora: horaDe(s.ms), ya: s.salio === true });
+  const idos = lee('pagados') || [];
+  return {
+    todo: { vistas_hoy: vistas, ayer: y.ayer != null && f.ayer != null ? y.ayer + f.ayer : null, seguidores: hayRedes ? suma(REDES.map(k => redes[k].seguidores)) : subs, ganados_hoy: hayRedes ? suma(REDES.map(k => redes[k].ganados_hoy)) : fresco && Number.isFinite(r.subs) ? r.subs : null },
+    redes, salio: sal.filter(s => s.salio === true && L.dia(s.ms) === L.dia(ahora)).map(pon1), proximos: sal.filter(s => s.salio !== true && s.ms > ahora - 30 * L.MIN).slice(0, 5).map(pon1),
+    meta: { pide: v.meta[0] ? v.meta[0].pide : 500, canales: v.meta.length ? v.meta : L.CANALES.map(c => ({ canal: c, subs: null })) },
+    pagos: (r.pagos || []).map(p => { const t = Date.parse(p.dia + 'T12:00:00-05:00'), [, m, n] = p.dia.split('-'); return { que: p.que, monto: p.monto, iso: p.dia, dia: `${+n} ${Object.keys(MES)[m - 1]}`, faltan: L.dia(t) - L.dia(ahora) }; }).filter(p => p.faltan >= 0 && !idos.includes(clavePago(p))).sort((a, b) => a.faltan - b.faltan),
+  };
 }
-function gradas(meta) {
-  const alto = Math.max(-1, ...meta.map(c => c.peldano));
-  return '<span id="gradas">' + [0, 1, 2, 3, 4, 5].map(i => {
-    const aqui = meta.filter(c => c.peldano === i), paso = aqui.length > 2 ? 18 : 24;
-    return `<div class="${i <= alto ? 'si' : ''}" style="height:${9 + i * 10}%">${aqui.map((c, j) => `<img src="caras/${c.canal}.png" alt="" style="--x:${-20 + paso * (j - (aqui.length - 1) / 2)}px">`).join('') || (i === 5 ? MONEDA : '')}</div>`;
-  }).join('') + '</span>';
+
+/* números para decirlos: lo que no se sabe se dice, nunca se inventa */
+const dice_pago = p => `${p.que}: ${plata(p.monto)}, ${fecha(p.dia)}. ${faltan(p.faltan)}.`;
+const dice_canal = (c, r) => D.redes[r].total != null && c.vistas != null ? `${C[c.canal].nombre} lleva ${letras(c.vistas, 'f')} vistas en los últimos treinta días.` : `${C[c.canal].nombre} ${c.hoy == null ? 'todavía no tiene las vistas de hoy' : `lleva ${letras(c.hoy, 'f')} vistas hoy`}${c.seguidores == null ? '' : ` y tiene ${letras(c.seguidores, 'm')} ${GENTE[r]}`}.`;
+function dice_red(r) {
+  const x = D.redes[r], n = x.vistas_hoy, g = x.ganados_hoy, cola = x.seguidores == null ? '' : ` Tienes ${letras(x.seguidores, 'm')} ${GENTE[r]}${g > 0 ? `, ${letras(g)} más hoy` : ''}.`;
+  if (x.total != null) return `En ${NOMBRE[r]} van ${letras(x.total, 'f')} vistas en los últimos treinta días. Las de hoy todavía no me llegan.${cola}`;
+  if (n == null) return `${x.falta === 'permiso' ? `A ${NOMBRE[r]} le falta un permiso para darme sus números.` : `${NOMBRE[r]} todavía no me da las vistas de hoy.`}${x.ayer == null ? '' : ` Ayer fueron ${letras(x.ayer, 'f')}.`}${cola}`;
+  const uno = x.canales.find(c => c.hoy > 0);
+  return `En ${NOMBRE[r]} van ${letras(n, 'f')} vistas hoy${x.ayer == null ? '' : n > x.ayer ? ', más que ayer' : n < x.ayer ? ', menos que ayer' : ', igual que ayer'}.${uno ? ` ${C[uno.canal].nombre} va primero.` : ''}${cola}`;
 }
-const filas = meta => '<span id="filas">' + meta.map(c => `<p><img src="caras/${c.canal}.png" alt=""><i style="--p:${c.parte}%"></i><span>${L.numero(c.subs)}/${L.numero(c.pide)}</span></p>`).join('') + '</span>';
-let v = null;
+
+/* ═════════ el estado de Inicio: una sola cosa a la vez, la más importante ═════════ */
+const VISTO = '<svg class="traza" viewBox="0 0 100 100"><path d="M23 53l18.500 18.500L78 32" pathLength="1" fill="none" stroke="currentColor" stroke-width="12.500" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const GIRA = '<svg class="espera-gira" viewBox="0 0 214 214"><circle cx="107" cy="107" r="104.700" pathLength="100" stroke-dasharray="22 100"/></svg>';
+const botonDe = (b, lado) => b ? `<button class="pildora ${lado === 'si' && !b.corre ? 'fuerte' : ''} ${b.corre ? 'vence' : ''}" data-boton="${lado}" ${b.apagado ? 'aria-disabled="true"' : ''}>${seguro(b.texto)}</button>` : '';
+const tocaPagar = () => !!(D && D.pagos[0] && D.pagos[0].faltan <= URGE);
+function heroe() {
+  const p = D.pagos[0], pide = botonDe(v.no, 'no') + botonDe(v.si, 'si');
+  if (pagado) return { c: 'var(--verde)', icono: VISTO, titulo: 'Pagado', oir: '', pide: '<button class="pildora" data-haz="deshacer">Deshacer</button>' };
+  if (v.color === 'ok' && !pide && tocaPagar()) return { c: 'var(--oro)', tinta: 'var(--cafe)', k: 'toca', icono: `<b style="font-size:11.600rem">${p.faltan}</b><small style="font-size:3rem;font-weight:800">${p.faltan === 1 ? 'día' : 'días'}</small>`, titulo: 'Paga ' + seguro(p.que), oir: 'Ya toca pagar ' + dice_pago(p), pide: `<span class="monto">${seguro(p.monto)}</span><button class="pildora fuerte" style="--sobre:var(--cafe)" data-haz="pague">Ya pagué</button>` };
+  const base = { titulo: seguro(v.frase), oir: v.oir, pide }, de = {
+    ok: { c: 'var(--verde)', icono: VISTO }, idea: { c: 'var(--azul)', icono: v.dibujo === 'idea' ? '<svg><use href="#d-foco"/></svg>' : dibuja(v.dibujo), llama: !!(v.si && v.si.apagado) },
+    fix: { c: 'var(--oro)', tinta: 'var(--cafe)', icono: dibuja('fix') }, bad: { c: 'var(--rojo)', icono: '<svg><use href="#d-mal"/></svg>' }, luego: { c: 'var(--rojo)', hueca: 1, icono: dibuja('reloj') },
+  }[v.color] || { c: 'var(--gris)', hueca: 1, icono: v.dibujo === 'espera' ? GIRA : v.dibujo === 'mute' ? '<svg><use href="#d-sin"/></svg>' : dibuja(v.dibujo) };
+  return { ...base, ...de };
+}
+
+/* ═════════ las páginas ═════════ */
+const mas = g => g > 0 ? `<span class="mas">+${num(g)}</span>` : g < 0 ? `<span class="mas menos">−${num(-g)}</span>` : '';
+const flecha = (a, b) => a == null || b == null || a === b ? '' : a > b ? `<span class="mas">${ico('sube')}</span>` : `<span class="mas menos">${ico('baja')}</span>`;
+const letraTitulo = t => `font-size:${Math.min(3.6, 39 / Math.max(1, t.length) / .55).toFixed(2)}rem`;
+const PAGINA = {
+  inicio() {
+    const h = heroe(), t = D.todo, a = num(t.vistas_hoy), s = num(t.seguidores), largo = Math.max(a.length, s.length) > 5, letra = largo ? Math.min(parseFloat(talla(a, 5.8, 14.5)), parseFloat(talla(s, 5.8, 16.5))) + 'rem' : '5.8rem', pr = D.proximos[0];
+    const carriles = D.meta.canales.map(c => `<button class="carril" style="--v:${entre((c.subs || 0) / D.meta.pide, 0, 1)}" data-dice="${c.subs == null ? 'Todavía no tengo los números de tus canales.' : `${C[c.canal].nombre} tiene ${letras(c.subs, 'm')} suscriptores. La primera meta es ${letras(D.meta.pide)}.`}"><span class="hecho"></span><span class="corre">${cara(c.canal)}<b>${num(c.subs)}</b></span></button>`).join('');
+    const salio = D.salio.slice(-3), dice = pr ? pr.cuando : v.proximo.frase;
+    return `<div class="alto ${h.pide ? 'pide' : ''}" style="--c:${h.c}"><h1 class="titulo" style="${letraTitulo(h.titulo)}">${h.titulo}</h1><div class="acciones">${h.pide || ''}</div></div>
+    <div class="numeros"><div class="numero"><span class="cifra" style="font-size:${letra}">${a}${flecha(t.vistas_hoy, t.ayer)}</span><span class="que">vistas hoy</span></div>
+    <div class="numero"><span class="cifra" style="font-size:${letra}">${s}${largo ? '' : mas(t.ganados_hoy)}</span><span class="que">${largo ? mas(t.ganados_hoy) : ''}seguidores</span></div></div>
+    <div class="tarjeta carrera"><div>${carriles}</div><div class="meta"><svg aria-hidden="true"><use href="#moneda"/></svg>${D.meta.pide}</div></div>
+    <button class="tarjeta fila ${salio.length > 2 || dice.length > 12 ? 'muchos' : ''}" ${pr || salio.length ? `data-visor="${pr ? D.salio.length : 0}"` : ''}>${pr ? `<span class="mira">${cara(pr.canal)}<span class="ver">${ico('oir')}</span></span>` : ''}<span class="cuando">${seguro(dice)}</span><span class="salio">${salio.map(x => cara(x.canal, `<span class="ya">${ico('check')}</span>`)).join('')}</span></button>`;
+  },
+  pagos() {
+    const [p, ...q] = D.pagos, ya = tocaPagar() || pagado;
+    if (!p) return `<div class="debe ${pagado ? 'pide' : ''}"><span class="cifra" style="font-size:4.4rem">Sin pagos</span><div class="acciones">${pagado ? '<button class="pildora" data-haz="deshacer">Deshacer</button>' : ''}</div></div>`;
+    return `<div class="debe ${ya ? 'pide' : ''}"><span class="cifra">${seguro(p.monto)}</span><span class="que">${dia(p.dia)}</span><div class="acciones">${pagado ? '<button class="pildora" data-haz="deshacer">Deshacer</button>' : ya ? '<button class="pildora fuerte" style="--sobre:var(--cafe)" data-haz="pague">Ya pagué</button>' : ''}</div></div>
+    ${q.slice(0, 2).map(x => `<button class="tarjeta cuenta" data-dice="${seguro(dice_pago(x))}"><span class="ro disquito ${x.faltan <= URGE ? 'ya-toca' : ''}"><b>${x.faltan}</b><span>${x.faltan === 1 ? 'día' : 'días'}</span></span><div><h2>${seguro(x.que)}</h2><p>${dia(x.dia)}</p></div><b>${seguro(x.monto)}</b></button>`).join('')}`;
+  },
+  red(r) {
+    const x = D.redes[r], top = Math.max(1, ...nada(x.dias)), u = x.dias.length - 1, m = x.mejor;
+    return `<div class="alto">${x.seguidores == null ? '' : `<div class="gente"><span class="cifra">${num(x.seguidores)}</span>${mas(x.ganados_hoy)}<span class="que">${GENTE[r]}</span></div>`}</div>
+    <div class="dias">${x.dias.map((d, i) => `<button data-dia="${i}" ${d == null ? '' : 'data-hay'} class="${i === u ? 'hoy' : i === u - 1 ? 'ayer' : ''} ${d == null && i === u && nada(x.dias).length ? 'falta' : ''}" style="--v:${Math.max(0, d || 0) / top};--i:${i}" aria-label="${num(d)}"><i></i></button>`).join('')}</div>
+    <div class="tarjeta caras">${x.canales.map(c => `<button data-canal="${c.canal}" data-dice="${dice_canal(c, r)}">${cara(c.canal)}<b>${num(x.total != null ? c.vistas : c.hoy)}</b></button>`).join('')}</div>
+    ${m ? `<button class="tarjeta fila" data-dice="El que mejor va. ${seguro(m.titulo)}${m.vistas == null ? '' : `. ${letras(m.vistas, 'f')} vistas.`}"><span class="mira">${cara(m.canal)}<svg class="corona" aria-hidden="true"><use href="#corona"/></svg><span class="ver">${ico('oir', 'p1')}${ico('pausa', 'p2')}</span></span><span class="titulito">${seguro(m.titulo)}</span><b>${num(m.vistas)}</b></button>` : '<div class="tarjeta fila"><svg class="corona" style="position:static;rotate:none" aria-hidden="true"><use href="#corona"/></svg><b>–</b></div>'}`;
+  },
+};
+const redonda = (arriba, n, abajo) => `<small>${seguro(arriba)}</small><b style="font-size:${talla(n, 8.2, 17.4)}">${n}</b><small>${abajo}</small>`;
+function celdas() {
+  const h = heroe(), p = D.pagos[0], ya = tocaPagar();
+  return [p ? { hueca: !ya, c: COLOR.pagos, tinta: ya && 'var(--cafe)', k: 'red', h: redonda(p.que, String(p.faltan), p.faltan === 1 ? 'día' : 'días') } : { hueca: 1, c: COLOR.pagos, h: VISTO }, { ...h, h: h.icono },
+    ...REDES.map(r => ({ hueca: D.redes[r].vistas_hoy == null && D.redes[r].total == null, c: COLOR[r], k: 'red', h: redonda(NOMBRE[r], num(D.redes[r].total ?? D.redes[r].vistas_hoy), D.redes[r].total != null ? 'vistas' : 'vistas hoy') }))];
+}
+
+function arma() {
+  const h = heroe(), cc = celdas(), ya = tocaPagar();
+  $('#luces').innerHTML = cc.map(x => `<div class="luz" style="--c:${x.c}"></div>`).join('');
+  disco.innerHTML = '<span class="cuerpo"><span class="lente">' + cc.map(x => `<span class="capa ${x.hueca ? 'hueca' : ''}" style="--c:${x.c}"></span>`).join('') + cc.map(x => `<span class="celda ${x.k || ''} ${x.hueca ? 'hueca' : ''}" style="color:${x.tinta || ''}">${x.h}</span>`).join('') + '</span>' + ARO + '</span>'
+    + REDES.map((r, i) => { const x = D.redes[r]; return x.vistas_hoy == null || x.ayer == null || x.vistas_hoy === x.ayer ? '' : `<span class="chapa va ${x.vistas_hoy > x.ayer ? 'sube' : 'baja'}" data-i="${i + 2}">${ico(x.vistas_hoy > x.ayer ? 'sube' : 'baja')}</span>`; }).join('')
+    + `<span class="chapa oir">${ico('oir', 'p1')}${ico('pausa', 'p2')}${ico('otra', 'p3')}</span>`;
+  $$('.pag').forEach(x => x.remove());
+  hoja.insertAdjacentHTML('beforeend', PAG.map((p, i) => `<section class="pag" id="p-${p}" aria-label="${NOMBRE[p]}" style="--c:${COLOR[p] || h.c};grid-column:${i + 1}">${PAGINA[p] ? PAGINA[p]() : PAGINA.red(p)}</section>`).join(''));
+  tira.innerHTML = '<span class="marca" aria-hidden="true">' + PAG.map(p => `<i style="--c:${COLOR[p] || 'var(--boton)'}"></i>`).join('') + '</span>' + PAG.map(p => `<button data-ir="${p}" class="${p === 'pagos' && ya ? 'aviso' : p === 'inicio' && v.color === 'bad' ? 'aviso malo' : ''}" style="--sobre:${p === 'pagos' ? 'var(--cafe)' : p === 'inicio' ? 'var(--tinta)' : '#fff'}">${NOMBRE[p]}</button>`).join('');
+  disco.classList.toggle('llama', !!h.llama);
+}
+
+
+/* ═════════ el dedo manda: círculo, luz, nombre y color van pegados a él ═════════ */
+let ancho = 1, hoy = 1, cajas = [], pz = {};
+const esc = [1, 1, 1, 1, 1], oye = [1, 1, 1, 1, 1], flechas = [1];      // tamaño del círculo y si tiene algo que contar, página por página
+function mide() {
+  ancho = hoja.clientWidth;
+  pz = { luz: $$('.luz'), capa: $$('.capa'), celda: $$('.celda'), va: $$('.chapa.va'), rot: $$('#tira button'), tinte: $$('.marca i'), marca: $('.marca'), pag: $$('.pag'), oir: $('.chapa.oir'), cuerpo: $('.cuerpo') };
+  const m = parseFloat(getComputedStyle(tira).paddingLeft); cajas = pz.rot.map(b => [b.offsetLeft - m, b.offsetWidth + 2 * m]);
+  hoja.scrollLeft = hoy * ancho; dedo();
+}
+function dedo() {
+  const p = entre(hoja.scrollLeft / ancho, 0, 4), a = Math.min(3, Math.floor(p)), f = p - a, d = i => Math.abs(i - p), ve = (e, o) => { e.style.opacity = o; e.style.visibility = o > .004 ? 'visible' : 'hidden'; };
+  for (let i = 0; i < 5; i++) {
+    const o = i === a ? 1 : i === a + 1 ? f : 0;
+    ve(pz.luz[i], entre(1 - d(i), 0, 1)); ve(pz.capa[i], o); pz.tinte[i].style.opacity = o;
+    ve(pz.celda[i], entre(1 - d(i) * 1.9, 0, 1)); pz.celda[i].style.transform = `translateX(${(i - p) * 15}rem) scale(${1 - Math.min(1, d(i)) * .14})`;
+    pz.rot[i].style.setProperty('--a', entre(1 - d(i), 0, 1).toFixed(3));
+    if (d(i) < .6 && !pz.pag[i].classList.contains('vista')) { pz.pag[i].classList.add('vista'); if (!vistas_ya.has(i)) { vistas_ya.add(i); pz.pag[i].classList.add('nueva'); } };
+  }
+  let h2 = 0; for (const e of pz.va) { const o = entre(1 - d(+e.dataset.i) * 2.4, 0, 1) * flechas[0], k = .4 + o * .6; ve(e, o); e.style.transform = `scale(${k})`; if (o) h2 = Math.max(h2, k * Math.min(1, o * 3)); }
+  const s = mezcla(esc[a], esc[a + 1], f), h1 = mezcla(1, .84 / s, entre((1 - s) / .3, 0, 1)) * mezcla(oye[a], oye[a + 1], f);
+  disco.style.transform = `scale(${(s * (1 - .05 * Math.sin(Math.PI * f))).toFixed(4)})`;
+  pz.oir.style.scale = Math.max(.001, h1).toFixed(3); pz.cuerpo.style.setProperty('--h1', h1.toFixed(3)); pz.cuerpo.style.setProperty('--h2', h2.toFixed(3));
+  pz.marca.style.transform = `translateX(${mezcla(cajas[a][0], cajas[a + 1][0], f)}px)`; pz.marca.style.width = mezcla(cajas[a][1], cajas[a + 1][1], f) + 'px';
+}
+function ir(p) { const i = PAG.indexOf(p); if (i >= 0) hoja.scrollTo({ left: i * ancho, behavior: quieto ? 'instant' : 'smooth' }); }
+let reposo, tapa = 0;
+hoja.addEventListener('scroll', () => {
+  dedo(); moviendo = true; clearTimeout(reposo);
+  reposo = setTimeout(() => {                                    // ya se detuvo: esta es la página de ahora
+    moviendo = false; setTimeout(pinta, 0); const i = Math.round(hoja.scrollLeft / ancho); if (i === hoy) return;
+    hoy = i; calla(); repon();
+    marca_pagina();
+  }, 110);
+}, { passive: true });
+addEventListener('resize', () => { if (D) mide(); });
+function marca_pagina() { pz.rot.forEach((b, k) => k === hoy ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); pz.pag.forEach((x, k) => { x.inert = k !== hoy; }); }
+document.addEventListener('touchstart', () => {}, { passive: true });   // sin esto Safari no enciende :active
+/* con ratón también se arrastra, y con las flechas del teclado se pasa de página */
+let raton = null;
+hoja.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) raton = { x: e.clientX, s: hoja.scrollLeft, m: 0, t: e.timeStamp }; });
+addEventListener('pointermove', e => { if (!raton) return; const dx = e.clientX - raton.x; if (Math.abs(dx) > 6) raton.m = 1; if (raton.m) { hoja.classList.add('arrastra'); hoja.scrollLeft = raton.s - dx; } });
+addEventListener('pointerup', e => { if (!raton) return; const r = raton; raton = null; if (!r.m) return; tapa = e.timeStamp; const dx = e.clientX - r.x, i = entre(Math.round(r.s / ancho) - (Math.abs(dx) > 60 ? Math.sign(dx) : 0), 0, 4); hoja.scrollTo({ left: i * ancho, behavior: 'smooth' }); setTimeout(() => hoja.classList.remove('arrastra'), 520); });
+addEventListener('keydown', e => { if (e.target.matches('input,textarea') || !D) return; if (e.key === 'Escape') cierra(); const k = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (k && !app.dataset.charla && !app.dataset.visor) ir(PAG[entre(hoy + k, 0, 4)]); });
+
+/* un resorte chico para lo que no puede hacer CSS */
+function resorte(x, a, paso, rig = 260, fre = 27) { if (quieto) return paso(a); let v = 0, t = performance.now(); requestAnimationFrame(function f(n) { const dt = Math.min(.032, Math.max(.001, (n - t) / 1000)); t = n; v += ((a - x) * rig - v * fre) * dt; x += v * dt; if (Math.abs(a - x) < .0008 && Math.abs(v) < .01) return paso(a); paso(x); requestAnimationFrame(f); }); }
+
+
+/* ═════════ el círculo grande es la pantalla de la calculadora: lo que tocas abajo sale arriba ═════════ */
+let volver;
+function ensena(i, arriba, n, abajo) { const z = pz.celda[i]; crece(flechas, 0, 0); z.innerHTML = redonda(arriba, n, abajo); z.dataset.otro = 1; clearTimeout(volver); volver = setTimeout(repon, 4200); if (!quieto) $('b', z).animate([{ opacity: 0, transform: 'translateY(.18em) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.2,.4,1)' }); }
+function repon() { clearTimeout(volver); crece(flechas, 0, 1); $$('.toca').forEach(x => x.classList.remove('toca')); const cc = celdas(); pz.celda?.forEach((z, i) => { if (z.dataset.otro && D) { delete z.dataset.otro; z.innerHTML = cc[i].h; } }); }
+function toca_dia(b) {
+  calla();
+  const r = PAG[hoy], x = D.redes[r], i = +b.dataset.dia, u = x.dias.length - 1, ya = b.classList.contains('toca'); repon(); if (ya || i === u) return;
+  b.classList.add('toca'); const f = new Date(); f.setDate(f.getDate() - (u - i)); const s = f.toLocaleDateString('es-PE', { weekday: 'long', timeZone: 'America/Lima' });
+  ensena(hoy, u - i === 1 ? 'Ayer' : s[0].toUpperCase() + s.slice(1) + ' ' + f.toLocaleDateString('es-PE', { day: 'numeric', timeZone: 'America/Lima' }), num(x.dias[i]), 'vistas');
+}
+
+
+/* ═════════ pintar: solo se rehace si algo cambió, y nunca debajo del dedo ni mientras habla ═════════ */
+let firma = '', moviendo = false, estrenada = false;
+const vistas_ya = new Set();
+const crece = (l, i, a) => l[i] !== a && resorte(l[i], a, x => { l[i] = x; dedo(); });
+function arma_todo() {
+  const e = heroe(), chico = e.pide ? .654 : 1, habla_ = e.oir || app.dataset.estado === 'sin' ? 1 : 0;
+  arma(); if (!estrenada) { esc[1] = chico; oye[1] = habla_; estrenada = true; }
+  mide(); marca_pagina(); crece(esc, 1, chico); crece(oye, 1, habla_);
+}
 function pinta() {
   const m = modo(), d = m === 'diario';
   v = d ? mira() : m === 'avisos' ? L.AVISOS[etapa] : { ...PANTALLAS[m === 'unir' && lee('clave') ? 'otra' : m], ...(m === 'unir' && aviso ? { color: 'bad', dibujo: 'bad', ...aviso } : {}) };
-  if (suena && suena.quien === 'oir' && suena.frase !== v.frase) return calla();      // lo que suena y lo que se ve dicen siempre lo mismo
-  document.querySelectorAll('.diario').forEach(e => { e.hidden = !d; });
-  $('entrar').hidden = m !== 'unir'; $('avisar').hidden = m !== 'avisos';
-  // Sin botón grande queda su sitio vacío: si el de abajo subiera, un toque de más caería en él
-  if (m === 'avisos') { $('activar').style.visibility = v.activa ? '' : 'hidden'; $('activar').setAttribute('aria-disabled', !!v.ocupada); cambia('activar', 'textContent', v.activa); cambia('luego', 'textContent', v.sale); $('luego').classList.toggle('dos', v.sale !== 'Seguir'); }
-  css.setProperty('--c', `var(--${v.color})`); css.setProperty('--sobre', v.color === 'fix' ? '#0b0b0b' : v.color === 'luego' ? 'light-dark(#c22f30,#ff7a7a)' : '#fff');
-  css.setProperty('--aro', v.color === 'luego' ? 'var(--suave)' : 'var(--c)'); css.setProperty('--boton', v.color === 'bad' || v.color === 'luego' ? 'var(--bad)' : 'var(--idea)');
-  document.body.dataset.color = v.color;
-  cambia('dibujo', 'html', TRAZO[v.dibujo]); cambia('play', 'html', suena ? PARA : TOCA); $('oir').setAttribute('aria-label', suena ? 'Callar' : 'Escuchar'); $('oir').classList.toggle('suena', !!suena);
-  cambia('frase', 'textContent', v.frase); cambia('hora', 'textContent', v.hora || '');
-  if (!d) return;
-  cambia('vistas', 'textContent', v.vistas); cambia('subs', 'textContent', v.subs);
-  cambia('meta', 'html', detalle && v.meta.length ? filas(v.meta) : gradas(v.meta));
-  cambia('cuando', 'textContent', v.proximo.frase);
-  $('cara').hidden = !v.proximo.canal; $('cara0').hidden = !!v.proximo.canal;
-  if (v.proximo.canal) cambia('cara', 'src', `caras/${v.proximo.canal}.png`);
-  const p = v.pedidos[0];
-  $('ped').classList.toggle('hay', !!p && !detalle);
-  if (p) { $('ped').firstElementChild.innerHTML = dibuja(p.dibujo, 3); cambia('pedfrase', 'textContent', p.frase); }
-  boton('no', v.no); boton('si', v.si);
-  if (!$('lista').hidden) pintaLista();
-}
-function pintaLista() {
-  if (!v.pedidos || !v.pedidos.length) return cierra();
-  orden = orden || v.pedidos.slice(0, 3).map(p => p.id);                    // con la lista abierta ninguna fila cambia de sitio bajo el dedo
-  const filas = orden.map(id => v.pedidos.find(p => p.id === id)).filter(Boolean), firma = JSON.stringify([filas, suena && suena.quien]);
-  if ($('lista').dataset.firma === firma) return;
-  $('lista').dataset.firma = firma;
-  $('lista').replaceChildren(...filas.map(p => {
-    const f = document.createElement('div'), oye = document.createElement('button'), bola = document.createElement('span');
-    f.className = 'fila'; bola.className = 'bola'; bola.innerHTML = suena && suena.quien === p.id ? PARA : TOCA;
-    oye.append(bola, p.frase); oye.onclick = () => habla(p.id, p.oir); f.append(oye);
-    if (p.boton) { const b = document.createElement('button'); b.className = 'op' + (p.boton === 'Volver' ? ' corre' : ''); b.textContent = p.boton; b.onclick = () => ({ Abrir: conversa, Deshacer: deshace, Volver: vuelve })[p.boton](p); f.append(b); }
-    return f;
-  }));
+  if (hablando && hablando.frase != null && hablando.frase !== v.frase) return calla();      // lo que suena y lo que se ve dicen siempre lo mismo
+  I('puerta').hidden = d;
+  if (!d) {
+    I('entrar').hidden = m !== 'unir'; I('avisar').hidden = m !== 'avisos';
+    I('puerta').style.setProperty('--c', { ok: 'var(--verde)', fix: 'var(--oro)', bad: 'var(--rojo)', mute: '#666' }[v.color] || 'var(--azul)'); I('puerta').style.setProperty('--sobre', v.color === 'fix' ? 'var(--cafe)' : '#fff');
+    const s = v.dibujo + !!hablando; if (I('p-disco').dataset.s !== s) { I('p-disco').dataset.s = s; I('p-disco').innerHTML = dibuja(v.dibujo) + `<span class="chapa oir">${ico(hablando ? 'pausa' : 'oir')}</span>`; }
+    I('p-frase').textContent = v.frase;
+    if (m === 'avisos') { I('activar').style.visibility = v.activa ? '' : 'hidden'; I('activar').setAttribute('aria-disabled', !!v.ocupada); I('activar').textContent = v.activa || ''; I('luego').textContent = v.sale; }
+    return;
+  }
+  if (pagado && Date.now() > pagado.hasta) pagado = null;
+  D = datos(); app.dataset.estado = v.dibujo === 'espera' && v.color === 'mute' ? 'carga' : v.frase === 'Sin internet' && v.color === 'mute' ? 'sin' : 'ok';
+  const f = JSON.stringify([D, v, !!pagado]);
+  if (f !== firma && !hablando && !moviendo && !raton) { firma = f; arma_todo(); }
+  turnos(); $('.hablame').classList.toggle('nuevo', !!sinLeer().length);
 }
 
-// ── Tocar ──
-let abrio = 0;
-const abre = id => { for (const h of ['escribe', 'lista', 'leer']) $(h).hidden = h !== id; $('velo').hidden = false; abrio = Date.now(); orden = null; };
-const cierra = () => { for (const h of ['escribe', 'lista', 'leer', 'velo']) $(h).hidden = true; $('pedido').blur(); };
+/* ═════════ la voz: la del teléfono, por frases, y solo suena si arranca con un toque ═════════ */
+let hablando = null, vela = null, solto = false;
+async function despierto(si) {                                   // al bloquearse el teléfono se calla: mientras habla, no se bloquea
+  const antes = vela; vela = null;
+  try { if (antes) (await antes).release(); } catch (e) {}
+  if (si && navigator.wakeLock) { const mia = vela = navigator.wakeLock.request('screen'); mia.catch(() => {}); }
+}
+function corta_voz(entera) { const h = hablando; hablando = null; if (!h) return; cancelAnimationFrame(h.id); clearInterval(h.guardia); despierto(false); try { speechSynthesis.cancel(); } catch (e) {} h.fin?.(entera); setTimeout(pinta, 0); }
+const calla = () => corta_voz(false);
+function decir(texto, { avance, palabra, fin, frase = null } = {}) {
+  calla(); const partes = L.frases(texto), ps = partes.join(' ').split(/\s+/), ini = []; let tot = 0;
+  if (!partes.length) return;
+  for (const w of ps) { ini.push(tot); tot += 150 + w.length * 46 + (/[.?!:]$/.test(w) ? 330 : /,$/.test(w) ? 150 : 0); }
+  const yo = hablando = { fin, frase, piezas: [], quieta: 0 }; let t0 = performance.now(), ult = -1, viva = false, acabo = false, desde = 0;
+  const nacio = Date.now();
+  if (window.speechSynthesis) try {
+    const voz = L.mejorVoz(speechSynthesis.getVoices());
+    partes.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p), base = desde; desde += p.split(/\s+/).length;
+      u.lang = voz ? voz.lang : 'es-MX'; if (voz) u.voice = voz;
+      u.onstart = () => { viva = solto = true; t0 = performance.now() - ini[base]; };
+      u.onboundary = e => { if (e.name && e.name !== 'word') return; const k = base + p.slice(0, e.charIndex + 1).split(/\s+/).length - 1; if (ini[k] != null) t0 = performance.now() - ini[k]; };
+      if (i === partes.length - 1) u.onend = () => { if (hablando === yo) acabo = true; };
+      yo.piezas.push(u); speechSynthesis.speak(u);                // si nadie las sujeta, el teléfono las olvida a medio leer
+    });
+    // El iPhone a veces la corta y no avisa: si queda muda, se da por terminada, pero no por oída
+    yo.guardia = setInterval(() => { yo.quieta = speechSynthesis.speaking || speechSynthesis.pending ? 0 : yo.quieta + 1; if (hablando === yo && viva && !acabo && yo.quieta > 3) corta_voz(false); }, 400);
+  } catch (e) {}
+  despierto(true);
+  (function paso() {
+    if (hablando !== yo) return; const t = performance.now() - t0; let i = ult; while (i + 1 < ps.length && ini[i + 1] <= t) i++;
+    if (i !== ult) { ult = i; palabra?.(i); if (disco.classList.contains('habla') && !quieto) $('.lente', disco)?.animate([{ scale: 1 }, { scale: 1.022 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); }
+    avance?.(entre(t / tot, 0, 1));
+    if (acabo || !viva && t >= tot + 120) { if (!viva && Date.now() - nacio > 1000) di('Aquí no hay voz'); corta_voz(viva); } else yo.id = requestAnimationFrame(paso);
+  })();
+}
+try { speechSynthesis.getVoices(); } catch (e) {}                 // el iPhone las carga recién cuando se le piden
+/* un círculo cualquiera (el grande, una cara, un pago) cuenta lo suyo con su aro */
+function cuenta(ro, texto, luego, frase) {
+  if (ro.classList.contains('habla')) return calla();
+  if (!texto) return; calla(); if (!$('.aro', ro)) ro.insertAdjacentHTML('beforeend', ARO);
+  const va = $('.aro .va', ro); ro.classList.add('habla');
+  decir(texto, { frase, avance: x => va.setAttribute('stroke-dasharray', `${(x * 100).toFixed(2)} 200`), fin: bien => { ro.classList.remove('habla'); if (ro !== disco) repon(); luego?.(bien); } });
+}
+function escucha() { const id = v.propuesta, h = heroe(); cuenta(disco, h.oir, bien => { if (bien && id) oida = id; }, v.frase); }
+
+/* ═════════ tocar ═════════ */
+app.addEventListener('click', e => {
+  if (e.timeStamp - tapa < 60) return;                           // venía de arrastrar, no de tocar
+  if (e.target.closest('.titulo')) { const h = heroe(); if (!h.oir) return; I('leer').textContent = h.oir; I('leer').scrollTop = 0; I('leer').hidden = I('velo').hidden = false; if (v.propuesta) { oida = v.propuesta; pinta(); } return; }
+  if (e.target === I('velo')) { I('leer').hidden = I('velo').hidden = true; return; }
+  const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
+  if (b.id === 'p-disco') return hablando ? calla() : (decir(v.oir, { frase: v.frase }), pinta());
+  if (b.closest('#puerta')) return;
+  if (b === disco) { if (hoy === 1 && app.dataset.estado === 'sin') return reintenta(); return hoy === 1 ? escucha() : cuenta(disco, hoy ? dice_red(PAG[hoy]) : D.pagos[0] ? 'Lo próximo es ' + dice_pago(D.pagos[0]) : 'No hay pagos por hacer.'); }
+  if (s.ir) return ir(s.ir);
+  if (s.boton) return hace(v[s.boton]);
+  if (s.haz) return HAZ[s.haz]?.(b);
+  if (s.dia) return toca_dia(b);
+  if (s.visor) return abre_visor(+s.visor, $('.ro', b));
+  if (s.canal) { const c = D.redes[PAG[hoy]].canales.find(x => x.canal === s.canal), ya = $('.ro', b).classList.contains('habla'); if (ya) return calla(); repon(); cuenta($('.ro', b), s.dice); return c.seguidores == null ? undefined : ensena(hoy, C[c.canal].nombre, num(c.seguidores), GENTE[PAG[hoy]]); }
+  if (s.dice) return cuenta($('.ro', b), s.dice);
+  if ('cierra' in s) return cierra();
+  if ('escribe' in s) return escribe();
+  if (b.matches('.hablame')) { const n = sinLeer(); return n.length && !app.dataset.charla ? ensena_pedido(n[0]) : oreja(); }
+  if (b.matches('.deja')) return cierra();
+  if (b.matches('.oye .manda')) return oido.termina();
+  if (b.matches('.boca')) return repite(b);
+  if (s.t) return toque(s.t, b.closest('.turno'));
+  if (b.matches('.dale')) { const x = programa[toma_n]; return x && decir(`${x.titulo ? x.titulo + '. ' : ''}${C[x.canal].nombre}, ${x.ya ? 'ya salió' : x.cuando}.`); }
+  if (s.toma) return toma(+s.toma);
+});
+function hace(b) {
+  if (!b || !b.hace) return;
+  if (b.hace === 'abrir') { calla(); window.open(b.enlace, '_blank', 'noopener'); return; }
+  if (b.hace === 'despues') { calla(); pon('despues', { ...lee('despues'), aviso: L.avisoDe(ultimo.r), hasta: L.manana(Date.now()) }); return pinta(); }
+  if (b.hace === 'volver') return vuelveAtras('decidir', v.propuesta);
+  if (b.apagado) { if (!disco.classList.contains('habla')) return escucha(); const o = $('.chapa.oir'); o.classList.remove('late'); void o.offsetWidth; o.classList.add('late'); return; }
+  calla(); decide(b.hace, v.propuesta, v.frase);
+}
+function decide(dice, id, frase) { tocado = Date.now(); return anota({ accion: 'decidir', id, dice, texto: `Dije que ${dice === 'si' ? 'sí' : 'no'} a la propuesta: ${frase}` }, L.ARREPENTIRSE); }
+const HAZ = {
+  pague() { calla(); const p = D.pagos[0]; if (!p || !pon('pagados', [clavePago(p), ...lee('pagados') || []].slice(0, 40))) return di('No se guardó'); pagado = { clave: clavePago(p), hasta: Date.now() + 5000 }; pinta(); setTimeout(pinta, 5050); },
+  deshacer() { if (!pagado) return; pon('pagados', (lee('pagados') || []).filter(x => x !== pagado.clave)); pagado = null; pinta(); },
+};
+async function reintenta() { const g = $('.p3', disco); g?.classList.add('gira'); red = navigator.onLine === false ? 'sin' : 'bien'; await Promise.all([pregunta(), espera(700)]); g?.classList.remove('gira'); pinta(); }
+
+/* ═════════ hablarle ═════════ */
+let turno = null, dicho = '', duda = null, sonando = 0;
+$('.ondas').innerHTML = '<i></i>'.repeat(30);
+const barritas = $$('.ondas i');
+const oido = Oido.crea({ cabe: 580, latido: lee('latido') !== false, voz: () => L.mejorVoz(window.speechSynthesis ? speechSynthesis.getVoices() : []), alCambiar: oyendo });
+function ondea(n) {
+  if (app.dataset.voz !== 'oye') { sonando = 0; return; } const f = .3 + oido.nivel() * .7;
+  barritas.forEach((b, i) => { const t = n / 1000, c = Math.sin((i + .5) / 30 * Math.PI); b.style.transform = `scaleY(${(.1 + c * f * Math.abs(Math.sin(i * .9 + t * 7.3) * .55 + Math.sin(i * 2.3 - t * 5.1) * .45)).toFixed(3)})`; });
+  charla.style.setProperty('--n', f.toFixed(3)); sonando = requestAnimationFrame(ondea);
+}
+function nuevo_turno(sitio) { const t = document.createElement('div'); t.className = 'turno'; hilo.append(t); if (!sitio) hilo.scrollTop = t.offsetTop; return t; }
+function escribe_vivo(firme, flojo) {
+  const p = $('.vivo', turno), t = `${firme} ${flojo}`.trim(); if (!p || !t) return; if (p.classList.contains('espera')) { p.classList.remove('espera'); p.innerHTML = ''; }
+  const ps = (t[0].toUpperCase() + t.slice(1)).split(/\s+/), n = firme.trim() ? firme.trim().split(/\s+/).length : 0, hay = p.children;
+  ps.forEach((w, i) => { let s = hay[i]; if (!s) { s = document.createElement('span'); p.append(s); } if (s.textContent !== w + ' ') s.textContent = w + ' '; s.className = i >= n && i === ps.length - 1 ? 'duda' : ''; });
+  while (hay.length > ps.length) hay[hay.length - 1].remove(); hilo.scrollTop = hilo.scrollHeight;
+}
+const avisa_vivo = t => { const p = turno && $('.vivo.espera', turno); if (p) p.textContent = t; };
+function abre_charla() { if (app.dataset.charla) return; hilo.innerHTML = ''; for (const p of (v.pedidos || []).slice(0, 3).reverse()) turno_pedido(p.id, p.texto); }
+function oreja() {
+  calla(); repon(); abre_charla();
+  if (!solto) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); solto = true; } catch (e) {}      // Safari solo suelta la voz con un toque
+  if (turno && $('.vivo', turno)) turno.remove();
+  app.dataset.charla = 'escucha'; app.dataset.voz = 'oye'; if (!sonando) sonando = requestAnimationFrame(ondea);
+  turno = nuevo_turno(); turno.innerHTML = '<p class="vivo espera">Un momento</p>'; dicho = ''; oido.escucha();
+}
+function oyendo(s) {
+  if (app.dataset.voz !== 'oye') return;
+  if (s.estado === 'permiso') return avisa_vivo('Toca Permitir');
+  if (s.estado === 'escuchando') { avisa_vivo('Te escucho'); return escribe_vivo(s.fijo, s.vivo); }
+  if (s.estado === 'abriendo' || s.estado === 'nada') return;
+  if (!oido.latidoSirve) pon('latido', false);
+  if (s.estado === 'listo') { const t = oido.texto(); delete app.dataset.voz; return t ? responde(t) : cierra(); }
+  if (s.estado === 'silencio') { if (s.motivo === 'pedido') return cierra(); delete app.dataset.voz; return avisa_vivo('No te oí'); }
+  avisa_vivo('Usa el teclado'); teclado();                        // sordo, sin permiso o sin internet: el teclado sale cuando él toca el recuadro
+}
+function ajusta(p) { const r = document.createRange(); r.selectNodeContents(p); p.style.width = 'auto'; p.style.width = 'fit-content'; const w = r.getBoundingClientRect().width, e = getComputedStyle(p); if (w) p.style.width = Math.ceil(w + parseFloat(e.paddingLeft) * 2 + 1) + 'px'; }
+const BARRAS = '<span class="barras">' + [0, 1, 2, 3].map(n => `<i style="--n:${n}"></i>`).join('') + '</span>', PIENSA = '<span class="piensa">' + [0, 1, 2].map(n => `<i style="--n:${n}"></i>`).join('') + '</span>';
+function burbuja(t, vivo) {
+  turno.innerHTML = `<p class="el">${seguro(t)}</p><div class="ella"><button class="ro boca" aria-label="Oír otra vez">${PIENSA}</button></div>`; const p = $('.el', turno); ajusta(p);
+  if (vivo && !quieto) p.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
+}
+/* lo que contesta: el texto palabra por palabra, la cosa de la que habla y, si hace falta, un botón */
+function pone(t, texto, { boton, muestra, suena = true } = {}) {
+  $$('.muestra,.dicho,.toques', t).forEach(x => x.remove());
+  if (muestra) $('.ella', t).insertAdjacentHTML('beforeend', `<div class="muestra">${muestra}</div>`);
+  t.insertAdjacentHTML('beforeend', `<p class="dicho">${String(texto).split(/\s+/).map(w => `<span>${seguro(w)}</span>`).join(' ')}</p>${boton ? `<div class="toques"><button class="pildora ${boton === 'Volver' ? 'vence' : ''}" data-t="${seguro(boton)}">${seguro(boton)}</button></div>` : ''}`); t.dataset.texto = texto;
+  if (suena) { turno = t; leer_respuesta(); } else { $$('.dicho span', t).forEach(x => { x.className = 'ya-va'; }); $('.boca', t).innerHTML = ico('oir'); }
+}
+function leer_respuesta(luego) {
+  const t = turno, b = $('.boca', t), ps = $$('.dicho span', t), c = document.createElement('i'); if (!ps.length) return; calla(); c.className = 'cursor'; b.innerHTML = BARRAS + ARO; b.classList.add('habla');
+  const va = $('.aro .va', b), hasta = i => { for (let k = 0; k <= i && k < ps.length; k++) if (!ps[k].className) ps[k].className = 'ya-va'; ps[Math.min(i, ps.length - 1)].after(c); };
+  decir(t.dataset.texto, { palabra: hasta, avance: x => va.setAttribute('stroke-dasharray', `${(x * 100).toFixed(2)} 200`), fin: bien => { ps.forEach(x => { x.className = 'ya-va'; }); c.remove(); b.classList.remove('habla'); b.innerHTML = ico('oir'); luego?.(bien); } });
+}
+function repite(b) { if (b.classList.contains('habla')) return calla(); if ($('.piensa', b)) return; turno = b.closest('.turno'); leer_respuesta(); }
+const fila = h => `<div class="tarjeta fila">${h}</div>`;
+function muestra(e) {
+  if (e.que === 'vistas' && !e.canal && !e.red && !e.antes) return D.todo.vistas_hoy == null ? '' : fila(`<b>${num(D.todo.vistas_hoy)}</b>`);
+  if (e.que === 'proximo') { const p = D.proximos.find(x => !e.canal || x.canal === e.canal); return p ? fila(`${cara(p.canal)}<b style="font-size:2.4rem">${p.cuando}</b>`) : ''; }
+  if (e.que === 'pagos' && D.pagos.length) { const p = D.pagos.find(x => e.dicho.replace(/ /g, '').includes(Charla.plano(x.que).replace(/ /g, ''))) || D.pagos[0]; return fila(`<b>${seguro(p.monto)}</b>`); }
+  if (e.canal && ['canal', 'subs', 'monetizar'].includes(e.que)) { const c = D.meta.canales.find(x => x.canal === e.canal); return c && c.subs != null ? fila(`${cara(c.canal)}<b>${num(c.subs)}</b><svg style="width:4.4rem;height:4.4rem"><use href="#moneda"/></svg>`) : ''; }
+  return '';
+}
+async function responde(t) {
+  app.dataset.charla = 'piensa'; const yo = turno; burbuja(t, true);
+  if (ultimo && Date.now() - ultimo.recibido > 10 * L.MIN && red !== 'sin') await Promise.race([pregunta(), espera(4000)]);
+  await espera(350); if (turno !== yo || !app.dataset.charla) return;
+  const r = ultimo && ultimo.r, abierta = r && r.propuesta && (v.si || v.no) && v.propuesta === r.propuesta.id, a = Charla.atiende(t, { r: r && { ...r, propuesta: abierta ? r.propuesta : null, pagos: r.pagos && D.pagos.map(p => ({ que: p.que, monto: p.monto, dia: p.iso })) }, recibido: ultimo ? ultimo.recibido : 0, oida, espera: duda && duda.boton }, Date.now()), antes = duda;
+  duda = null; app.dataset.charla = 'responde'; pregunta();
+  if (a.via === 'pedido') return pide(a.manda, yo);
+  if (a.via === 'confirma') return antes.boton === 'Deshacer' ? deshaz(yo) : pide(antes.manda, yo);
+  if (a.via === 'calla') return pone(yo, 'Está bien.', { suena: false });
+  if (a.via === 'repite') return pone(yo, yo.previousElementSibling?.dataset.texto || 'Todavía no te dije nada.');
+  if (a.via === 'decidir') { yo.dataset.decidio = r.propuesta.id; return decide(a.e.que, r.propuesta.id, r.propuesta.frase) ? pone(yo, a.texto, { boton: 'Volver' }) : pone(yo, 'No se guardó.'); }
+  if (['averigua', 'duda'].includes(a.via) && a.boton || a.boton === 'Deshacer') duda = { boton: a.boton, manda: a.manda };
+  yo.dataset.manda = a.manda || ''; pone(yo, a.texto, { boton: a.boton, muestra: a.via === 'aqui' ? muestra(a.e) : '' });
+}
+function pide(texto, t) {
+  if (!texto || texto.length < 3) return pone(t, 'Dilo otra vez.');
+  if (texto.length > 600) return pone(t, 'Dilo más corto.');      // cortarlo callado perdería justo el final
+  const id = L.nuevoId(crypto.getRandomValues(new Uint8Array(4))); t.dataset.pedido = id; t.dataset.sello = '';
+  if (!anota({ accion: 'pedir', id, texto }, 0)) { delete t.dataset.pedido; pone(t, 'No se guardó.'); }
+}
+function deshaz(t) { const p = (ultimo && ultimo.r.pedidos || []).find(x => x.se_deshace); if (!p) return pone(t, 'No hay nada que deshacer.'); t.dataset.pedido = p.id; t.dataset.sello = ''; deshace(p); }
+function toque(que, t) {
+  calla(); const id = t.dataset.pedido, p = id && (v.pedidos || []).find(x => x.id === id); duda = null; turno = t;
+  if (que === 'Averiguar' || que === 'Pedirlo') return pide(t.dataset.manda, t);
+  if (que === 'Oír') { const q = ultimo.r.propuesta; if (!q) return; pone(t, q.oir, { suena: false }); $$('.dicho span', t).forEach(x => { x.className = ''; }); return leer_respuesta(bien => { if (bien) { oida = q.id; pinta(); } }); }
+  if (que === 'Volver' && t.dataset.decidio) { if (Date.now() - tocado < 500) return; vuelveAtras('decidir', t.dataset.decidio); return pone(t, 'Está bien, no mandé nada.'); }
+  if (que === 'Volver') return vuelve({ id });
+  if (que === 'Deshacer') return id ? deshace({ id }) : deshaz(t);
+  if (que === 'Abrir' && p) conversa(p);
+}
+/* lo que él pidió y lo que la fábrica contesta después, en su mismo sitio */
+function como_va(id) {
+  const p = (ultimo && ultimo.r.pedidos || []).find(x => x.id === id), d = pendientes().find(x => x.id === id && x.accion === 'deshacer');
+  if (d && !d.error) return L.corre(d, Date.now()) ? { ella: 'Lo voy a deshacer.', boton: 'Volver', sello: 'deshago' } : { ella: 'Anotado. Lo deshago.', sello: 'deshecho' };
+  return Charla.comoVa(p, d || pendientes().find(x => x.id === id), red);
+}
+function turno_pedido(id, texto) { const antes = turno; turno = nuevo_turno(true); burbuja(texto || 'Tu pedido', false); turno.dataset.pedido = id; turno = antes; }
+function turnos() {
+  if (!app.dataset.charla) return;
+  for (const t of $$('.turno[data-pedido]', hilo)) {
+    const e = como_va(t.dataset.pedido); if (t.dataset.sello === e.sello) continue;
+    const nuevo = 'sello' in t.dataset; if (nuevo && hablando && e.ella) continue;                // no se le quita la palabra a lo que está sonando
+    t.dataset.sello = e.sello; if (e.ella) { pone(t, e.ella, { boton: e.boton, suena: nuevo && t === turno && app.dataset.voz !== 'oye' }); if (e.piensa) t.dataset.sigue = 1; }
+    pon('leidos', { ...Object.fromEntries(Object.entries(lee('leidos') || {}).slice(-40)), [t.dataset.pedido]: e.sello });
+  }
+}
+function sinLeer() {
+  const suyos = (ultimo && ultimo.r.pedidos || []).filter(p => ['hecho', 'tanda', 'conversar', 'no_pudo'].includes(p.estado)), sabe = lee('leidos');
+  if (!sabe) { if (ultimo) pon('leidos', Object.fromEntries(suyos.map(p => [p.id, como_va(p.id).sello]))); return []; }      // la primera vez, lo de antes ya lo vio en la aplicación de antes
+  return suyos.filter(p => sabe[p.id] !== como_va(p.id).sello);
+}
+function ensena_pedido(p) { calla(); hilo.innerHTML = ''; app.dataset.charla = 'responde'; turno = nuevo_turno(); burbuja(p.texto || 'Tu pedido', false); turno.dataset.pedido = p.id; turno.dataset.sello = ''; pinta(); }
+/* el teclado: lo saca él con un toque */
+function teclado() { app.dataset.voz = 'escribe'; I('escrito').hidden = false; }
+function escribe() { calla(); oido.cierra(); teclado(); $('#escrito input').focus(); }
+I('escrito').addEventListener('submit', e => { e.preventDefault(); const i = $('#escrito input'), t = i.value.trim().replace(/\s+/g, ' '); if (t.length < 2) return i.focus(); if (t.length > 600) return di('Dilo más corto'); i.value = ''; i.blur(); I('escrito').hidden = true; delete app.dataset.voz; if (turno && $('.vivo', turno)) turno.remove(); turno = nuevo_turno(); responde(t); });
+$('#escrito input').addEventListener('blur', () => setTimeout(() => { if ($('#escrito input').value || document.activeElement === $('#escrito input')) return; I('escrito').hidden = true; if (app.dataset.voz === 'escribe') delete app.dataset.voz; }, 250));
+window.visualViewport?.addEventListener('resize', () => { const k = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop); I('voz').style.transform = k > 80 ? `translateY(-${k - 20}px)` : ''; });
+
+/* ═════════ el programa: lo que salió hoy y lo que viene ═════════ */
+/* su color (el que ya trae cada cara) y su escenario: el juzgado, las tuercas, el cielo */
+const TUERCA = (x, y, r, k) => `<g class="rueda"><path fill-rule="evenodd" d="${[0, 1, 2, 3, 4, 5].map(i => `${i ? 'L' : 'M'}${(x + r * Math.cos(i * Math.PI / 3 + .3)).toFixed(1)} ${(y + r * Math.sin(i * Math.PI / 3 + .3)).toFixed(1)}`).join('')}Z M${x + r * k} ${y}a${r * k} ${r * k} 0 1 0 ${-2 * r * k} 0a${r * k} ${r * k} 0 1 0 ${2 * r * k} 0Z"/></g>`;
+const FONDO = {
+  soplon: ['#eb9a2c', 1, TUERCA(38, 70, 78, .5) + TUERCA(262, 158, 52, .5) + TUERCA(250, 452, 92, .5) + TUERCA(34, 402, 46, .5)],
+  llamastro: ['#e58a12', 1.12, `<g class="flota"><circle cx="222" cy="88" r="40"/><ellipse cx="222" cy="88" rx="74" ry="15" fill="none" stroke="#fff" stroke-width="7" transform="rotate(-20 222 88)"/></g>${[[40, 52, 5], [92, 110, 3.500], [130, 40, 4], [34, 150, 3], [262, 176, 4], [22, 226, 4]].map(([x, y, r], n) => `<circle class="brilla" style="--n:${n}" cx="${x}" cy="${y}" r="${r}"/>`).join('')}<path d="M-10 522V432l70-78 52 56 66-88 74 92 52-40v148Z"/>`],
+  tribunal: ['#cfa20d', 1, `<path d="M147 34 270 104H24ZM24 114h246v18H24Z"/>${[40, 94, 176, 230].map(x => `<path d="M${x - 5} 142h34v10h-34ZM${x} 158h24v262h-24ZM${x - 5} 426h34v10h-34Z"/>`).join('')}<path d="M14 446h266v22H14ZM-6 476h306v60H-6Z"/>`],
+};
+let toma_n = 0, programa = [];
+function abre_visor(i, desde) {
+  calla(); programa = [...D.salio, ...D.proximos].slice(0, 5); if (!programa[i]) i = 0; if (!programa.length) return;
+  $('.programa').innerHTML = programa.map((x, k) => `<button data-toma="${k}" aria-label="${C[x.canal].nombre}, ${x.cuando}">${cara(x.canal, x.ya ? `<span class="ya">${ico('check')}</span>` : '')}<span>${x.hora}${x.dia === 'Hoy' ? '' : `<br>${x.dia.toLowerCase()}`}</span></button>`).join('');
+  toma(i); app.dataset.visor = 'quieto';
+  if (desde && !quieto) { const a = app.getBoundingClientRect(), r = desde.getBoundingClientRect(), x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2; visor.animate([{ clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(a.width, a.height)}px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }); }
+}
+function toma(i) {
+  calla(); toma_n = i; const x = programa[i], [c, z, e] = FONDO[x.canal]; visor.style.setProperty('--c', c); $('.escena').innerHTML = e; $('.cuadro').style.setProperty('--z', z); $('.cuadro img').src = C[x.canal].cara;
+  $('.lema').textContent = x.ya ? 'Ya salió' : x.cuando; $('.lee-titulo').textContent = x.titulo; $$('.programa button').forEach((b, k) => b.classList.toggle('este', k === i));
+}
+function cierra() {
+  calla(); I('leer').hidden = I('velo').hidden = true;
+  if (app.dataset.charla) { delete app.dataset.voz; oido.cierra(); delete app.dataset.charla; I('escrito').hidden = true; turno = duda = null; pinta(); } else delete app.dataset.visor;
+}
+
+/* lo que se abrió se cierra bajándolo con el dedo */
+for (const e of [charla, visor]) {
+  let y0 = null, dy = 0;
+  e.addEventListener('touchstart', t => { y0 = e === charla && hilo.scrollTop > (turno?.offsetTop || 0) + 2 ? null : t.touches[0].clientY; dy = 0; }, { passive: true });
+  e.addEventListener('touchmove', t => { if (y0 == null) return; dy = Math.max(0, t.touches[0].clientY - y0); if (dy > 8 && !(e === charla && hilo.children.length > 1)) { e.style.transition = 'none'; e.style.translate = `0 ${dy * .7}px`; e.style.opacity = 1 - dy / 700; } }, { passive: true });
+  const fin = () => { e.style.transition = e.style.translate = e.style.opacity = ''; if (dy > 120 && !(e === charla && hilo.children.length > 1)) cierra(); y0 = null; }; e.addEventListener('touchend', fin); e.addEventListener('touchcancel', fin);
+}
+
+
+
+
 // Se guarda antes de decir «Anotado». La espera también queda guardada: si cierra la aplicación en esos cinco segundos, su respuesta no se pierde
 const alVencer = desde => setTimeout(() => { pinta(); pregunta(); }, desde - Date.now() + 30);
 function anota(p, espera) {
@@ -427,53 +1053,35 @@ function conversa(p) {
   pon('pendientes', pendientes().filter(x => !(x.error && x.id === p.id)));
   pinta();
 }
-function hace(b) {
-  if (!b || !b.hace) return;
-  if (b.hace === 'abrir') { calla(); window.open(b.enlace, '_blank', 'noopener'); return; }
-  if (b.hace === 'despues') { calla(); pon('despues', { ...lee('despues'), aviso: L.avisoDe(ultimo.r), hasta: L.manana(Date.now()) }); return pinta(); }
-  if (b.hace === 'volver') return vuelveAtras('decidir', v.propuesta);
-  if (b.apagado) { if (!suena || suena.quien !== 'oir') { calla(); return escucha(); } $('play').classList.remove('late'); void $('play').offsetWidth; $('play').classList.add('late'); return; }
-  calla(); tocado = Date.now(); anota({ accion: 'decidir', id: v.propuesta, dice: b.hace, texto: `Dije que ${b.hace === 'si' ? 'sí' : 'no'} a la propuesta: ${v.frase}` }, L.ARREPENTIRSE);
-}
-function escucha() { const id = v.propuesta; habla('oir', v.oir, () => { if (id) oida = id; }); }
-$('oir').onclick = escucha;
-$('frase').onclick = () => { $('leer').textContent = v.oir; $('leer').scrollTop = 0; abre('leer'); if (v.propuesta) { oida = v.propuesta; pinta(); } };
-$('meta').onclick = () => { detalle = !detalle; if (detalle) habla('meta', v.oirMeta); else if (suena && suena.quien === 'meta') calla(); pinta(); };
-$('prox').onclick = () => habla('prox', v.proximo.oir);
-$('no').onclick = () => hace(v.no); $('si').onclick = () => hace(v.si);
-$('ped').onclick = () => { abre('lista'); $('lista').dataset.firma = ''; if (v.pedidos[0]) habla(v.pedidos[0].id, v.pedidos[0].oir); pinta(); };
-$('mic').onclick = () => { calla(); abre('escribe'); $('pedido').focus(); };
-$('velo').onclick = () => { if (Date.now() - abrio < 500) return; cierra(); if (suena && suena.quien !== 'oir') calla(); };
-$('pedido').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('escribe').requestSubmit(); } };
-$('escribe').onsubmit = e => {
-  e.preventDefault();
-  const texto = $('pedido').value.trim().replace(/\s+/g, ' ');
-  if (texto.length < 3) return $('pedido').focus();
-  if (texto.length > 600) return di('Dilo más corto');                  // cortarlo callado perdería justo el final
-  if (!anota({ accion: 'pedir', id: L.nuevoId(crypto.getRandomValues(new Uint8Array(4))), texto }, 0)) return;
-  $('pedido').value = ''; cierra(); di('Anotado');
-};
-$('pegar').onclick = async () => {
+
+I('pegar').onclick = async () => {
   let t = null;
   try { t = await navigator.clipboard.readText(); } catch (e) {}
   if (!t) {                                                // no lo deja leer, o el enlace le llega vacío: queda el recuadro para pegar con el dedo
     aviso = { color: 'idea', dibujo: 'celu', frase: 'Pega aquí', oir: 'Deja el dedo sobre el recuadro y toca Pegar.' }; pinta();
-    return $('pegado').focus();
+    return I('pegado').focus();
   }
   recibe(t, true);
 };
-$('pegado').oninput = () => recibe($('pegado').value, false);
+I('pegado').oninput = () => recibe(I('pegado').value, false);
 // Lo pegado con el dedo no se escribe en el recuadro: si no, al mover el teléfono le saldría «Deshacer pegar»
-$('pegado').onpaste = e => { const d = e.clipboardData, t = d && (d.getData('text/plain') || d.getData('text/uri-list')); if (t) { e.preventDefault(); recibe(t, true); } };
-$('activar').onclick = activa;
-$('luego').onclick = () => { pon('luego_avisos', Date.now()); etapa = null; calla(); pinta(); };
+I('pegado').onpaste = e => { const d = e.clipboardData, t = d && (d.getData('text/plain') || d.getData('text/uri-list')); if (t) { e.preventDefault(); recibe(t, true); } };
+I('activar').onclick = activa;
+I('luego').onclick = () => { pon('luego_avisos', Date.now()); etapa = null; calla(); pinta(); };
+
 
 // ── Cuándo pregunta: al abrir, tras cada toque y cada cinco minutos, solo si se está viendo ──
 let ultima = 0;
-$('tel').addEventListener('click', () => { if (Date.now() - ultima > 30000) { ultima = Date.now(); pregunta(); } });
+// Con la charla abierta y un pedido esperando, pregunta más seguido
+function cadaCuanto() {
+  if (!app.dataset.charla) return 5 * L.MIN;
+  const p = (ultimo && ultimo.r.pedidos || []).find(x => ['anotado', 'espera', 'haciendo'].includes(x.estado)), m = pendientes().find(x => x.accion === 'pedir' && !x.error);
+  return m ? Charla.cadaCuanto({ estado: 'mandando', desde: m.desde }, Date.now()) : p ? Charla.cadaCuanto({ estado: p.estado, va: p.va, desde: Date.parse(p.creado) || Date.now() }, Date.now()) : 5 * L.MIN;
+}
+app.addEventListener('click', () => { if (Date.now() - ultima > 30000) { ultima = Date.now(); pregunta(); } });
 // Si se va dentro de los cinco segundos ya no se arrepintió: sale en ese momento, y no el día que vuelva a abrir
 function seVa() {
-  calla();
+  calla(); const quedo = oido.cierra(); if (app.dataset.voz === 'oye') { delete app.dataset.voz; if (quedo) { $('#escrito input').value = quedo; teclado(); } }
   const ahora = Date.now(), van = pendientes().filter(p => L.corre(p, ahora));
   if (!van.length) return;
   pon('pendientes', pendientes().map(p => L.corre(p, ahora) ? { ...p, desde: ahora } : p));
@@ -482,7 +1090,7 @@ function seVa() {
 }
 function vuelveAMirar() {
   if (document.hidden) return seVa();
-  if (version && !suena && !ocupado && $('velo').hidden && !$('pedido').value) return location.reload();
+  if (version && !hablando && !ocupado && !app.dataset.charla && I('velo').hidden && !$('#escrito input').value) return location.reload();
   probo = false; if (!ocupado) etapa = ofrece();
   primera = true; red = navigator.onLine === false ? 'sin' : 'bien'; ultima = Date.now(); pinta(); pregunta();
   navigator.serviceWorker && navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
@@ -491,7 +1099,7 @@ document.addEventListener('visibilitychange', vuelveAMirar);
 addEventListener('pageshow', e => { if (e.persisted) vuelveAMirar(); });
 addEventListener('pagehide', seVa);
 addEventListener('online', () => pregunta()); addEventListener('offline', () => { red = 'sin'; pinta(); });
-setInterval(() => { if (document.hidden) return; pinta(); if (Date.now() - ultima >= 5 * L.MIN) { ultima = Date.now(); pregunta(); } }, 15000);
+setInterval(() => { if (document.hidden) return; pinta(); if (Date.now() - ultima >= cadaCuanto()) { ultima = Date.now(); pregunta(); } }, 15000);
 
 if (navigator.serviceWorker) {
   const habia = !!navigator.serviceWorker.controller;
@@ -501,6 +1109,7 @@ if (navigator.serviceWorker) {
 }
 for (const p of pendientes()) if (L.corre(p, Date.now())) alVencer(p.desde);      // cerró y volvió a abrir dentro de los cinco segundos
 ultima = Date.now(); pregunta(); pinta();
+
 }
 </script>
 </body>

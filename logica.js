@@ -51,12 +51,36 @@ const Logica = (() => {
   }
   // Del estado queda solo lo que tiene buena forma. Uno que no se puede pintar no sirve: guardarlo dejaría la pantalla en blanco cada vez que abra
   const objetos = x => (Array.isArray(x) ? x : []).filter(o => o && typeof o === 'object'), letras = x => typeof x === 'string' ? x : '', objeto = x => x && typeof x === 'object' && !Array.isArray(x) ? x : null;
+  // Lo que el Panel nuevo agrega: redes, salidas, pagos, listos y en qué trabaja. Si no llega, no se inventa
+  const entero = x => typeof x === 'number' && Number.isFinite(x) ? Math.round(x) : null, corto = (x, n) => letras(x).trim().slice(0, n), fechaBuena = x => typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? x : null;
+  function limpiaRed(x) {
+    const m = objeto(x.mejor), dias = (Array.isArray(x.dias) ? x.dias : []).slice(-14).map(entero);
+    return { hoy: entero(x.hoy), ayer: entero(x.ayer), seg: entero(x.seg), seg_hoy: entero(x.seg_hoy), dias: [...Array(14 - dias.length).fill(null), ...dias],
+      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas) })),
+      mejor: m && CANALES.includes(m.canal) && corto(m.titulo, 120) ? { canal: m.canal, titulo: corto(m.titulo, 120), vistas: entero(m.vistas) } : null, hora: fechaBuena(x.hora), falta: ['permiso', 'espera'].includes(x.falta) ? x.falta : null };
+  }
+  function nuevos(r) {
+    const n = {}, redes = objeto(r.redes), listos = objeto(r.listos), t = objeto(r.trabaja);
+    if ('redes' in r) n.redes = redes && Object.fromEntries(['youtube', 'facebook', 'tiktok'].filter(k => objeto(redes[k])).map(k => [k, limpiaRed(redes[k])]));
+    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true })) : null;
+    if ('pagos' in r) n.pagos = objetos(r.pagos).filter(p => corto(p.que, 24) && /^\d{4}-\d\d-\d\d$/.test(letras(p.dia)) && fechaBuena(p.dia)).slice(0, 12).map(p => ({ que: corto(p.que, 24), monto: typeof p.monto === 'number' ? String(p.monto) : corto(p.monto, 16), dia: p.dia, nota: corto(p.nota, 120) }));
+    if ('listos' in r) n.listos = listos && Object.fromEntries(CANALES.map(c => [c, entero(listos[c])]));
+    if ('trabaja' in r) n.trabaja = t && { video: corto(t.video, 80), desde: fechaBuena(t.desde), canal: CANALES.includes(t.canal) ? t.canal : null, quien: corto(t.quien, 20) };
+    return n;
+  }
+  // Una propuesta vieja que él ya contestó: el Panel la sigue mandando y no debe verse
+  const YA_CONTESTADAS = ['r-d14ca59a'];
+  function sinVieja(r) {
+    if (!r || !objeto(r.propuesta) || !YA_CONTESTADAS.includes(r.propuesta.id)) return r;
+    return { ...r, propuesta: null, ...(r.color === 'idea' ? { color: 'ok', frase: 'Todo bien', oir: 'Todo bien. No necesito nada de ti.' } : {}) };
+  }
   function limpio(r) {
+    r = sinVieja(r);
     if (!objeto(r) || !letras(r.frase).trim() || !letras(r.oir).trim()) return null;
     const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta);
-    return { ...r, mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
+    return { ...r, ...nuevos(r), mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
       meta: meta && { canales: objetos(meta.canales), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
-      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
+      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id) && !YA_CONTESTADAS.includes(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
   }
   const SITIOS = ['tiktok.com', 'facebook.com', 'youtube.com', 'claude.ai', 'elevenlabs.io', 'github.com'];
   function enlaceBueno(e) {
@@ -216,6 +240,6 @@ const Logica = (() => {
     return v;
   }
 
-  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, avisoDe, comoQuedo, corre, cuando, de64, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, trasEstado, trasMandar, vista };
+  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, avisoDe, comoQuedo, corre, cuando, de64, dia, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, trasEstado, trasMandar, vista };
 })();
 if (typeof module !== 'undefined') module.exports = Logica;
