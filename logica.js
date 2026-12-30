@@ -7,6 +7,7 @@ const Logica = (() => {
 
   // ── La hora de Lima: siempre cinco horas menos, esté donde esté el teléfono ──
   const SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const DICHAS = ['doce', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once'];
   const lima = ms => new Date(ms - 5 * HORA);
   const dia = ms => Math.floor((ms - 5 * HORA) / DIA);
@@ -24,7 +25,7 @@ const Logica = (() => {
   function horaDicha(hora, ahora) {
     const ms = Date.parse(hora);
     if (Number.isNaN(ms)) return 'hace rato';
-    const l = lima(ms), h = l.getUTCHours(), m = l.getUTCMinutes(), d = queDia(ms, ahora).toLowerCase();
+    const l = lima(ms), h = l.getUTCHours(), m = l.getUTCMinutes(), d = dia(ahora) - dia(ms) > 6 ? `el ${l.getUTCDate()} de ${MESES[l.getUTCMonth()]}` : queDia(ms, ahora).toLowerCase();
     return `${SEMANA.some(s => s.toLowerCase() === d) ? 'el ' + d : d} a la${h % 12 === 1 ? '' : 's'} ${DICHAS[h % 12]}${m ? ' y ' + m : ''} de la ${h < 6 ? 'madrugada' : h < 12 ? 'mañana' : h < 19 ? 'tarde' : 'noche'}`;
   }
   const numero = n => typeof n !== 'number' || !Number.isFinite(n) ? '–' : n < 10000 ? String(n) : n < 1e6 ? Math.floor(n / 1000) + ' mil' : (Math.floor(n / 1e5) / 10 + 'M').replace('.', ',');
@@ -54,33 +55,31 @@ const Logica = (() => {
   // Lo que el Panel nuevo agrega: redes, salidas, pagos, listos y en qué trabaja. Si no llega, no se inventa
   const entero = x => typeof x === 'number' && Number.isFinite(x) ? Math.round(x) : null, corto = (x, n) => letras(x).trim().slice(0, n), fechaBuena = x => typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? x : null;
   function limpiaRed(x) {
-    const m = objeto(x.mejor), dias = (Array.isArray(x.dias) ? x.dias : []).slice(-14).map(entero);
-    return { hoy: entero(x.hoy), ayer: entero(x.ayer), seg: entero(x.seg), seg_hoy: entero(x.seg_hoy), dias: [...Array(14 - dias.length).fill(null), ...dias],
-      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas) })),
+    // los ceros de antes de su primera vista son días que todavía no se contaban: no es que no hubo, es que no se sabe
+    const m = objeto(x.mejor), crudos = (Array.isArray(x.dias) ? x.dias : []).slice(-14).map(entero), n = crudos.length, primera = crudos.findIndex(d => d > 0), sin = i => crudos[i] === 0 && (primera < 0 || i < primera), dias = crudos.map((d, i) => sin(i) ? null : d);
+    return { hoy: sin(n - 1) ? null : entero(x.hoy), ayer: sin(n - 2) ? null : entero(x.ayer), seg: entero(x.seg), seg_hoy: entero(x.seg_hoy), dias: [...Array(14 - dias.length).fill(null), ...dias],
+      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: sin(n - 1) ? null : entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas) })),
+      ultimos: objetos(x.ultimos).filter(u => CANALES.includes(u.canal) && corto(u.titulo, 120) && fechaBuena(u.salio)).slice(0, 8).map(u => ({ canal: u.canal, titulo: corto(u.titulo, 120), vistas: entero(u.vistas), hoy: entero(u.hoy), salio: u.salio })),
       mejor: m && CANALES.includes(m.canal) && corto(m.titulo, 120) ? { canal: m.canal, titulo: corto(m.titulo, 120), vistas: entero(m.vistas) } : null, hora: fechaBuena(x.hora), falta: ['permiso', 'espera'].includes(x.falta) ? x.falta : null };
   }
+  // El Panel da por salido todo lo que el robot no nombra. Si en la misma respuesta dice que ese no está, o que el robot no contesta, no se sabe que salió: va sin visto
+  const loNiega = (r, s) => r.color === 'bad' && letras(r.oir).split(' Además: ').some(t => /^El robot que publica /.test(t) || !!letras(s.titulo) && t.includes(`«${s.titulo}»`) && /(está|trabado|quedó) en YouTube/.test(t));
   function nuevos(r) {
     const n = {}, redes = objeto(r.redes), listos = objeto(r.listos), t = objeto(r.trabaja);
     if ('redes' in r) n.redes = redes && Object.fromEntries(['youtube', 'facebook', 'tiktok'].filter(k => objeto(redes[k])).map(k => [k, limpiaRed(redes[k])]));
-    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true })) : null;
+    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true && !loNiega(r, s) })) : null;
     if ('pagos' in r) n.pagos = objetos(r.pagos).filter(p => corto(p.que, 24) && /^\d{4}-\d\d-\d\d$/.test(letras(p.dia)) && fechaBuena(p.dia)).slice(0, 12).map(p => ({ que: corto(p.que, 24), monto: typeof p.monto === 'number' ? String(p.monto) : corto(p.monto, 16), dia: p.dia, nota: corto(p.nota, 120) }));
+    if ('pagados' in r) n.pagados = Array.isArray(r.pagados) ? r.pagados.filter(x => typeof x === 'string').slice(0, 40) : null;
     if ('listos' in r) n.listos = listos && Object.fromEntries(CANALES.map(c => [c, entero(listos[c])]));
     if ('trabaja' in r) n.trabaja = t && { video: corto(t.video, 80), desde: fechaBuena(t.desde), canal: CANALES.includes(t.canal) ? t.canal : null, quien: corto(t.quien, 20) };
     return n;
   }
-  // Una propuesta vieja que él ya contestó: el Panel la sigue mandando y no debe verse
-  const YA_CONTESTADAS = ['r-d14ca59a'];
-  function sinVieja(r) {
-    if (!r || !objeto(r.propuesta) || !YA_CONTESTADAS.includes(r.propuesta.id)) return r;
-    return { ...r, propuesta: null, ...(r.color === 'idea' ? { color: 'ok', frase: 'Todo bien', oir: 'Todo bien. No necesito nada de ti.' } : {}) };
-  }
   function limpio(r) {
-    r = sinVieja(r);
     if (!objeto(r) || !letras(r.frase).trim() || !letras(r.oir).trim()) return null;
     const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta);
     return { ...r, ...nuevos(r), mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
-      meta: meta && { canales: objetos(meta.canales), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
-      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id) && !YA_CONTESTADAS.includes(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
+      meta: meta && { canales: objetos(meta.canales).map(c => ({ ...c, subs: entero(c.subs), vistas90: entero(c.vistas90), peldano: entero(c.peldano) })), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
+      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
   }
   const SITIOS = ['tiktok.com', 'facebook.com', 'youtube.com', 'claude.ai', 'elevenlabs.io', 'github.com'];
   function enlaceBueno(e) {
@@ -143,12 +142,13 @@ const Logica = (() => {
   // Todavía puede arrepentirse. Una hora más lejana que eso es de un reloj que se corrigió: no se espera
   const corre = (p, ahora) => p.desde > ahora && p.desde - ahora <= ARREPENTIRSE;
   const porMandar = (pendientes, ahora) => pendientes.filter(p => !p.enviado && !p.error && !corre(p, ahora));
-  const mensaje = (clave, p) => p.accion === 'pedir' ? { clave, accion: 'pedir', id: p.id, texto: p.texto } : p.accion === 'decidir' ? { clave, accion: 'decidir', id: p.id, dice: p.dice } : { clave, accion: 'deshacer', id: p.id };
+  const mensaje = (clave, p) => p.accion === 'pague' ? { clave, accion: 'pague', que: p.que, dia: p.dia, pagado: p.pagado } : p.accion === 'pedir' ? { clave, accion: 'pedir', id: p.id, texto: p.texto } : p.accion === 'decidir' ? { clave, accion: 'decidir', id: p.id, dice: p.dice } : { clave, accion: 'deshacer', id: p.id };
   const mismo = (a, b) => a.accion === b.accion && a.id === b.id;
   const agrega = (pendientes, p) => pendientes.some(x => mismo(x, p)) ? pendientes : [...pendientes, p];
   // Un «no insistas» no se pierde: lo que dictó queda a la vista, para conversarlo
   function trasMandar(pendientes, p, r) {
     if (r.ok) return pendientes.map(x => mismo(x, p) ? { ...x, enviado: true } : x);
+    if (r.que === 'parar' && r.error) return pendientes.map(x => mismo(x, p) ? { ...x, espera: r.error } : x);      // «hoy no»: sigue guardado y se intenta otra vez, pero él oye por qué
     if (r.que !== 'negado') return pendientes;
     return pendientes.map(x => mismo(x, p) ? { ...x, error: r.error || 'No se pudo.' } : x);
   }
@@ -195,10 +195,11 @@ const Logica = (() => {
     return primera ? 'Un momento' : e.mirada >= TOPE_MIRADA ? 'Sin vigilante' : 'Sin noticias';
   }
   function oirGris(frase, r, ahora) {
+    const van = r && (r.salidas || (r.proximo ? [r.proximo] : [])), igual = !van ? '' : van.some(s => Date.parse(s.hora) > ahora) ? 'Los videos que ya estaban listos salen igual. ' : 'Ya no veo ningún video por salir. ';      // no se le tranquiliza con videos que no hay
     if (frase === 'Un momento') return 'Estoy preguntando cómo va todo. Dame un segundo.';
-    if (frase === 'Sin noticias') return r && r.frase === frase ? r.oir : 'Hace más de ocho horas que la fábrica no da señales. Los videos que ya estaban listos salen igual. Prefiero decirte esto antes que un todo bien que no sea verdad.';
-    const antes = r ? `Lo último que supe, ${horaDicha(r.hora, ahora)}, fue esto. ${r.oir}` : 'Todavía no tengo nada guardado.';
-    return (frase === 'Sin internet' ? 'Tu teléfono no tiene internet. ' : `El vigilante no contesta. ${r && r.frase === 'Sin noticias' ? '' : 'Los videos que ya estaban listos salen igual. '}Si mañana sigue así, dilo en tu chat de la fábrica. `) + antes;
+    if (frase === 'Sin noticias') return r && r.frase === frase ? r.oir : `Hace más de ocho horas que la fábrica no da señales. ${igual}Prefiero decirte esto antes que un todo bien que no sea verdad.`;
+    const antes = r ? `Lo último que supe, ${horaDicha(r.hora, ahora)}, fue ${dia(Date.parse(r.hora)) === dia(ahora) ? `esto. ${r.oir}` : `esto: ${r.frase}.`}` : 'Todavía no tengo nada guardado.';      // el «hoy sale» de ayer ya no es hoy
+    return (frase === 'Sin internet' ? 'Tu teléfono no tiene internet. ' : `El vigilante no contesta. ${r && r.frase === 'Sin noticias' ? '' : igual}Si mañana sigue así, dilo en tu chat de la fábrica. `) + antes;
   }
   // Con lo que se oye adentro: dos problemas pueden llevar la misma frase, y «Después» no debe tapar al segundo
   const avisoDe = r => `${r.frase}|${r.enlace || ''}|${r.oir}`;

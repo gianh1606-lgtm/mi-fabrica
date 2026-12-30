@@ -26,7 +26,7 @@ const Oido = (() => {
   }
 
   // Los nombres que el iPhone no conoce y escribe a su manera
-  const NOMBRES = [[/\b(?:ll|y)a\s?ma\s?a?s\s?tros?\b/gi, 'Llamastro'], [/\btuercas?\s+y\s+(?:c[ií]a\b\.?|compa[nñ][ií]a)/gi, 'Tuerca y Cía'], [/\btribunal\s+salvaje\b/gi, 'Tribunal Salvaje'], [/\bcapi\b/gi, 'Capi']];
+  const NOMBRES = [[/\b(?:ll|y)a\s?ma\s?a?s\s?tros?\b|\b(?:ll|y|j)ama\s?(?:a\s)?[cm]?a?e?s?\s?tros?\b/gi, 'Llamastro'], [/\b(?:tuercas?|puercas?|tuertas?|turcas?)\s+y\s+(?:[cs][ií]a\b\.?|compa[nñ][ií]a)/gi, 'Tuerca'], [/\bti[ck]k?\s?to[ck]k?\b/gi, 'TikTok'], [/\btribunal\s+salv\w+/gi, 'Tribunal'], [/\bcapi\b/gi, 'Capi']];
   const nombres = t => NOMBRES.reduce((s, [como, es]) => s.replace(como, es), t);
 
   // «Sí», «dale pues», «no, mejor no»: con una propuesta esperando, lo dicho puede ser la respuesta. Algo más largo, o que diga las dos cosas, es un pedido
@@ -46,10 +46,10 @@ const Oido = (() => {
 
   // estados: nada · abriendo · permiso · escuchando · listo · silencio · sordo · sin_permiso · no_hay · error
   function crea(op = {}) {
-    const o = { idiomas: ['es-MX', 'es-419', 'es-US', 'es-ES'], corrige: nombres, voz: () => null, alCambiar() {}, cabe: Infinity, latido: true, ...op }, topes = { ...TOPES, ...op.topes };
+    const o = { idiomas: ['es-MX', 'es-419', 'es-US', 'es-ES'], corrige: nombres, voz: () => null, alCambiar() {}, pausa: () => topes.pausa, cabe: Infinity, latido: true, ...op }, topes = { ...TOPES, ...op.topes };
     const nav = g.navigator || {}, ua = nav.userAgent || '', toques = nav.maxTouchPoints || 0, iphone = deApple(ua, toques), Reco = () => g.webkitSpeechRecognition || g.SpeechRecognition;
     let enfermo = fallado(ua, toques), estado = 'nada', motivo = null, antes = '', actual = null, reloj = null, idioma = 0, curas = 0, permiso = false;
-    let riesgo = 0, usado = false, ctx = null, dicha = null, golpe = 0, golpeo = 0, empezo = 0, descanso = null, veces = 0, alcanza = true, tomada = null;
+    let riesgo = 0, usado = false, ctx = null, dicha = null, golpe = 0, golpeo = 0, empezo = 0, descanso = null, veces = 0, alcanza = true, tomada = null, duda = false, nadas = 0;
 
     const hecho = () => une(antes, actual ? actual.partes.join(' ') : '');
     const texto = () => o.corrige(une(hecho(), actual ? actual.vivo : ''));
@@ -116,6 +116,8 @@ const Oido = (() => {
       if (v) s.vivo = v;
       const es = une(s.partes.join(' '), s.vivo);
       if (es === era) return;
+      if (duda && curas) alcanza = false;                                         // lo oyó recién después de curarlo: antes estaba sordo aunque latía
+      duda = false; nadas = 0;
       s.cambio = t; sube(.35 + .05 * Math.max(0, es.length - era.length)); pasa('escuchando');
       if (texto().length >= o.cabe) termina('lleno');
     }
@@ -136,7 +138,7 @@ const Oido = (() => {
       const s = actual, t = ahora();
       if (!s || s.tapada) return;
       if (!s.abierto) { if (t - s.nacio > (permiso ? topes.abrir : topes.permiso)) sordo(s, false); return; }
-      if (s.cambio) { if (t - s.cambio > topes.pausa || t - empezo > topes.largo) termina(t - s.cambio > topes.pausa ? 'pausa' : 'largo'); return; }
+      if (s.cambio) { const p = o.pausa(texto()); if (t - s.cambio > p || t - empezo > topes.largo) termina(t - s.cambio > p ? 'pausa' : 'largo'); return; }
       if (t - s.abierto > (s.corrida ? topes.pausa : curas ? topes.despues : topes.primera)) sordo(s);
     }
     function suelta() {
@@ -150,11 +152,11 @@ const Oido = (() => {
     // ── Cuando no oye ──
     function sordo(s, viva = true) {
       if (s.corrida && antes) return termina('pausa');
-      // Pasó aunque latía, o en un iPhone que se creía sano: de aquí en adelante, «Dime» antes de cada vez
-      if (iphone && veces > 1) { enfermo = true; if (latiendo()) alcanza = false; }
+      // O estaba sordo aunque latía, o él solo se quedó pensando: se sabe si después de curarlo sí lo oye. Recién ahí, «Dime» antes de cada vez
+      if (iphone && veces > 1) { enfermo = true; duda = latiendo(); }
       if (curas++ < 1) { if (!viva) actual = null; return cura('No te oí. Dime otra vez.'); }
       suelta(); if (iphone) { enfermo = true; riesgo = ahora() + SORDERA; }
-      pasa(iphone ? 'sordo' : 'silencio');
+      pasa(iphone && ++nadas > 1 ? 'sordo' : 'silencio');
     }
     // El micrófono tiene que estar abierto cuando suena la voz (si no, no hay nada que interrumpir) y el nuevo se abre en el mismo instante en que termina
     function cura(frase) {
@@ -179,7 +181,7 @@ const Oido = (() => {
     function escucha({ sigue = false } = {}) {
       if (actual) return;
       antes = typeof sigue === 'string' ? limpio(sigue) : sigue ? antes : '';
-      curas = 0; empezo = ahora(); g.clearTimeout(descanso);
+      curas = 0; duda = false; empezo = ahora(); g.clearTimeout(descanso);
       if (!Reco()) return pasa('no_hay');
       late();
       tomada || enfermo && ahora() < riesgo ? cura('Dime.') : abre();
