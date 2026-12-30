@@ -323,7 +323,7 @@ const Charla = (() => {
       const l = (e.red ? [e.red] : ['youtube', 'facebook']).map(k => [k, d.de(k), k === 'tiktok' ? (d.redes.tiktok || {}).ayer : d.ayer(k)]).filter(x => hay(x[1]) && hay(x[2])); if (e.canal || !l.length || /\bsemana|mes\b/.test(e.dicho)) return null;
       const [h, a] = [1, 2].map(i => l.reduce((t, x) => t + x[i], 0)); if (e.red === 'tiktok') return `TikTok sumó ${numero(h)} en un día. El día anterior, ${numero(a)}.`; return `${l.length > 1 ? 'Hoy van' : `En ${REDES[l[0][0]]} van`} ${numero(h)}${h > a ? '. Ya pasó lo de ayer' : ''}. Ayer, el día entero, fueron ${numero(a)}.`;      // a media mañana hoy siempre pierde: se dan los dos números y no se juzga
     },
-    /** El Panel solo sabe la hora y la salida de YouTube: de las otras dos se dice que no se sabe. */
+    /** De la hora, y de la salida si el Panel es el de antes, solo se sabe lo de YouTube: de las otras dos se dice que no se sabe. */
     soloYoutube(que, r, d, e, ahora) { const x = RESPONDE[que](r, d, { ...e, red: null }, ahora); return x && `De ${REDES[e.red]} no lo sé. En YouTube, ${x[0].toLowerCase()}${x.slice(1).replace(/: «[^»]*»/, '')}`; },
     proximo(r, d, e, ahora) {
       if (e.red && e.red !== 'youtube') return RESPONDE.soloYoutube('proximo', r, d, e, ahora);
@@ -334,8 +334,16 @@ const Charla = (() => {
       if (!s) return e.canal ? `No veo ninguno de ${NOMBRES[e.canal]} por salir${que_dia ? ` ${que_dia[2]}` : ''}.` : 'No hay ninguno por salir.';
       return `${mayus(queDia(s.ms, ahora))} ${aLas(s.ms)}, en ${NOMBRES[s.canal]}${s.titulo ? `: ${titulo(s.titulo, NOMBRE_ENTERO)}` : ''}.`;
     },
+    /** Los de hoy en Facebook o en TikTok, donde sale un rato después. El robot confirma cerca de una hora más tarde que de verdad salió: hasta ahí no se sabe, y se dice. null si el Panel no lo manda. */
+    salioEn(r, d, e, ahora) {
+      const en = REDES[e.red], l = d.hoy.filter(s => s[e.red] !== undefined && (!e.canal || s.canal === e.canal)), s = l[0], va = s && s[e.red]; if (!s) return null;
+      if (e.canal) return va === 'si' ? `Sí, ya salió en ${en}.` : va === 'no' ? `No, en ${en} no salió.${s.ya ? ' En YouTube, sí.' : ''}` : va !== 'va' ? RESPONDE.soloYoutube('salio', r, d, e, ahora).replace('no lo sé', 'todavía no lo sé')
+        : s.ms > ahora ? `Todavía no. En YouTube sale ${aLas(s.ms)}, y en ${en} un rato después.` : `Todavía no. En ${en} sale un rato después que en YouTube.`;
+      const [si, no, falta, duda] = ['si', 'no', 'va', null].map(x => l.filter(y => y[e.red] === x).map(y => NOMBRES[y.canal])), salio = x => `${x.length > 1 ? 'salieron' : 'salió'} ${junta(x)}.`;
+      return [si.length ? `Hoy en ${en} ${salio(si)}` : !no.length && !duda.length ? `Hoy en ${en} todavía no sale ninguno.` : '', no.length ? `${si.length ? 'No' : `Hoy en ${en} no`} ${salio(no)}` : '', duda.length ? `De ${junta(duda)}${si.length + no.length ? '' : `, en ${en},`} todavía no lo sé.` : '', falta.length ? `Falta${falta.length > 1 ? 'n' : ''} ${junta(falta)}.` : ''].filter(Boolean).join(' ');
+    },
     salio(r, d, e, ahora) {
-      if (e.red && e.red !== 'youtube' && !e.antes) return RESPONDE.soloYoutube('salio', r, d, e, ahora);
+      if (e.red && e.red !== 'youtube' && !e.antes) return RESPONDE.salioEn(r, d, e, ahora) || RESPONDE.soloYoutube('salio', r, d, e, ahora);
       if (e.cuando === 'ayer') { const l = [...new Set(['youtube', 'facebook'].flatMap(k => ((d.redes[k] || {}).ultimos || []).filter(x => NOMBRES[x.canal] && dia(Date.parse(x.salio)) === dia(ahora) - 1).map(x => x.canal)))]; return l.length ? `Ayer ${l.length === 1 ? 'salió' : 'salieron'} ${junta(l.map(c => NOMBRES[c]))}.` : null; }
       if (!r.salidas || e.antes) return null;
       if (e.canal) {
@@ -415,7 +423,7 @@ const Charla = (() => {
     pedidos(r, d, e) {
       const l = r.pedidos || []; if (!l.length) return 'No me has pedido nada todavía.';
       const suyas = new Set(e.dicho.split(' ').filter(x => x.length > 4 && !/^(pedid|pedi|dije|encarg|quedo|sobre|hiciste)/.test(x))), igual = p => plano(p.texto).split(' ').filter(x => suyas.has(x)).length, p = l.slice().sort((a, b) => igual(b) - igual(a))[0];
-      return corta(`${titulo(p.texto)}: ${['anotado', 'espera'].includes(p.estado) ? ESPERA[p.va] || 'anotado.' : p.estado === 'haciendo' ? 'lo estoy haciendo.' : p.dicho}`);
+      const falta = teAviso(ESPERA[p.va] || 'Anotado.', r.avisa); return corta(`${titulo(p.texto)}: ${['anotado', 'espera'].includes(p.estado) ? falta[0].toLowerCase() + falta.slice(1) : p.estado === 'haciendo' ? 'lo estoy haciendo.' : p.dicho}`);
     },
     instagram: () => 'En Instagram no publicamos. Tus redes son YouTube, Facebook y TikTok.',
     gracias: () => 'De nada.', saludo: (r, d, e, ahora) => `${/buen(os)? dias?/.test(e.entero) ? 'Buenos días' : /buenas tardes/.test(e.entero) ? 'Buenas tardes' : /buenas noches/.test(e.entero) ? 'Buenas noches' : 'Hola'}. ${RESPONDE.todo(r, d, e, ahora)}`,
@@ -426,7 +434,9 @@ const Charla = (() => {
   };
 
   // ── Lo que ve mientras la fábrica trabaja en lo suyo. «va» lo dice el vigilante ──
-  const ESPERA = { ya: 'Lo estoy viendo. Te contesto aquí.', turno: 'Estoy con un video. Apenas acabe lo veo.', fila: 'Estoy con otro pedido. Este sigue.', prueba: 'Estoy probando un cambio. Después sigue este.', manana: 'Hoy ya van dos. Este lo hago mañana.', cupo: 'Esta semana ya no alcanza. Lo hago la próxima.', videos: 'Primero junto videos. Después lo hago.', tanda: 'Lo hago con el próximo video.', apagado: 'Eso lo vemos en tu chat.' };
+  const ESPERA = { ya: 'Lo estoy viendo. Te contesto aquí.', turno: 'Estoy con un video. Apenas acabe lo veo.', fila: 'Estoy con otra cosa. Este sigue.', prueba: 'Estoy probando un cambio. Después sigue este.', manana: 'Hoy ya no alcanza. Este sigue mañana.', cupo: 'Esta semana ya no alcanza. Lo hago la próxima.', videos: 'Primero junto videos. Después lo hago.', tanda: 'Lo hago con el próximo video.', apagado: 'Eso lo vemos en tu chat.' };
+  /** Con los avisos activados, y un Panel que avisa cuando le contestan, no hace falta que se quede mirando. */
+  const teAviso = (t, avisa) => avisa ? t.replace('Te contesto aquí', 'Te aviso') : t;
 
   /**
    * Qué se hace con lo que dijo: {via, texto, boton, manda, e}. «via»: «aqui» (ya está contestado), «pedido» (se manda ya, entero), «decidir» (sí o no a lo que
@@ -485,12 +495,12 @@ const Charla = (() => {
     return { ...de('aqui', dicho, debe ? 'Ya pagué' : e.que === 'propuesta' && r.propuesta ? 'Oír' : null), pago: debe, texto: corta(dicho, PALABRAS_MAX - cuantas(dato)) + dato };
   }
 
-  /** Cómo se ve un pedido en este momento: {ella, piensa, boton, sello}. «sello» cambia cuando cambia la respuesta: con eso se sabe si ya la leyó. */
-  function comoVa(p, pendiente, red) {
+  /** Cómo se ve un pedido en este momento: {ella, piensa, boton, sello}. «sello» cambia cuando cambia la respuesta: con eso se sabe si ya la leyó. `avisa`: le va a sonar cuando le contesten. */
+  function comoVa(p, pendiente, red, avisa) {
     const dice = (ella, k) => ({ ella, piensa: false, boton: null, sello: `${ella}`, ...k });
     if (pendiente && pendiente.error) return dice(corta(pendiente.error), { boton: 'Abrir' });
     if (pendiente && !pendiente.enviado) return pendiente.espera ? dice(corta(pendiente.espera)) : red === 'sin' ? dice('Sin internet. Lo mando apenas vuelva.') : red === 'vigilante' || Date.now() - pendiente.desde > 20 * SEG ? dice('No me contestan. Lo guardé y sale apenas pueda.') : dice(null, { piensa: true, sello: 'mandando' });      // tres puntos para siempre parecen una falla
-    if (!p || p.estado === 'anotado' || p.estado === 'espera') { const va = (p && p.va) || (pendiente && pendiente.va); return dice(ESPERA[va] || 'Anotado. Te contesto aquí.', { boton: va === 'apagado' ? 'Abrir' : null }); }
+    if (!p || p.estado === 'anotado' || p.estado === 'espera') { const va = (p && p.va) || (pendiente && pendiente.va); return dice(teAviso(ESPERA[va] || 'Anotado. Te contesto aquí.', avisa), { boton: va === 'apagado' ? 'Abrir' : null }); }
     if (p.estado === 'haciendo') return dice('Lo estoy haciendo.', { piensa: true });
     if (p.estado === 'deshecho') return dice('Listo, quedó como antes.');
     return dice(corta(p.dicho), { boton: p.estado === 'conversar' || p.estado === 'no_pudo' ? 'Abrir' : p.se_deshace ? 'Deshacer' : null });

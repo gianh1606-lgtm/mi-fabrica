@@ -64,10 +64,12 @@ const Logica = (() => {
   }
   // El Panel da por salido todo lo que el robot no nombra. Si en la misma respuesta dice que ese no está, o que el robot no contesta, no se sabe que salió: va sin visto
   const loNiega = (r, s) => r.color === 'bad' && letras(r.oir).split(' Además: ').some(t => /^El robot que publica /.test(t) || !!letras(s.titulo) && t.includes(`«${s.titulo}»`) && /(está|trabado|quedó) en YouTube/.test(t));
+  // En Facebook y en TikTok: «si» (salió), «va» (está por salir), «no» (no salió) o null, que todavía no se sabe. El Panel de antes no lo decía: entonces ni se nombra
+  const enOtras = s => Object.fromEntries(['facebook', 'tiktok'].filter(k => k in s).map(k => [k, ['si', 'va', 'no'].includes(s[k]) ? s[k] : null]));
   function nuevos(r) {
     const n = {}, redes = objeto(r.redes), listos = objeto(r.listos), t = objeto(r.trabaja);
     if ('redes' in r) n.redes = redes && Object.fromEntries(['youtube', 'facebook', 'tiktok'].filter(k => objeto(redes[k])).map(k => [k, limpiaRed(redes[k])]));
-    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true && !loNiega(r, s) })) : null;
+    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true && !loNiega(r, s), ...enOtras(s) })) : null;
     if ('pagos' in r) n.pagos = objetos(r.pagos).filter(p => corto(p.que, 24) && /^\d{4}-\d\d-\d\d$/.test(letras(p.dia)) && fechaBuena(p.dia)).slice(0, 12).map(p => ({ que: corto(p.que, 24), monto: typeof p.monto === 'number' ? String(p.monto) : corto(p.monto, 16), dia: p.dia, nota: corto(p.nota, 120) }));
     if ('pagados' in r) n.pagados = Array.isArray(r.pagados) ? r.pagados.filter(x => typeof x === 'string').slice(0, 40) : null;
     if ('listos' in r) n.listos = listos && Object.fromEntries(CANALES.map(c => [c, entero(listos[c])]));
@@ -79,7 +81,7 @@ const Logica = (() => {
     const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta);
     return { ...r, ...nuevos(r), mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
       meta: meta && { canales: objetos(meta.canales).map(c => ({ ...c, subs: entero(c.subs), vistas90: entero(c.vistas90), peldano: entero(c.peldano) })), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
-      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
+      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, avisa: r.avisa === true, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
   }
   const SITIOS = ['tiktok.com', 'facebook.com', 'youtube.com', 'claude.ai', 'elevenlabs.io', 'github.com'];
   function enlaceBueno(e) {

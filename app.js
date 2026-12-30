@@ -122,6 +122,7 @@ async function vuelta() {
       pon('cobros', { ...antes, ...Object.fromEntries(bueno.pagos.map(junto)) });
     }
     pon('pendientes', L.trasEstado(pendientes(), bueno, Date.now()));
+    cuenta_viejos();
     renueva(bueno.avisos);                         // va por su lado: la pantalla no la espera
     return false;
   }
@@ -604,6 +605,12 @@ function cuenta_pago(p, pagado) {
   pon('pendientes', pendientes().filter(x => !(x.accion === 'pague' && x.id === id)));
   if (pagado || !antes || !L.corre(antes, Date.now())) anota({ accion: 'pague', id, que: p.que, dia: p.iso, pagado }, pagado ? L.ARREPENTIRSE : 0);
 }
+/* los que marcó cuando el Panel todavía no guardaba pagos: se los cuenta una vez, o le seguirían sonando. Solo los que todavía pueden sonar */
+let contados = false;
+function cuenta_viejos() {
+  if (contados || !ultimo.r.pagados) return; contados = true;
+  for (const k of marcados()) { const [que, dia] = String(k).split('|'); if (L.dia(Date.parse(dia + 'T12:00:00-05:00')) - L.dia(Date.now()) >= -TARDE && !ultimo.r.pagados.includes(k) && !pendientes().some(x => x.accion === 'pague' && x.id === k)) anota({ accion: 'pague', id: k, que, dia, pagado: true }, 0); }
+}
 function paga(p) { if (!pon('pagados', [clavePago(p), ...marcados()].slice(0, 40))) return false; cuenta_pago(p, true); return true; }
 const HAZ = {
   oye: () => escucha(),
@@ -720,7 +727,7 @@ function muestra(e, dijo = '') {
       const l = D.proximos.filter(x => x.ms > Date.now() && (!e.canal || x.canal === e.canal) && (e.cuando !== 'manana' || x.dia === 'Mañana') && (e.cuando !== 'hoy' || x.dia === 'Hoy')); if (!l.length || e.cuando === 'pasado') return '';
       return e.cuando === 'manana' && l.length > 1 ? fila(l.slice(0, 4).map(x => en_cara(x.canal, x.hora))) : fila([cara(l[0].canal), `<b class="cuando">${l[0].cuando}</b>`]);
     },
-    salio: () => e.canal || e.antes ? '' : fila([...D.salio, ...D.proximos.filter(x => x.dia === 'Hoy')].slice(0, 4).map(x => en_cara(x.canal, x.hora, x.ya ? VA : '', x.ya ? '' : 'falta'))),
+    salio: () => e.canal || e.antes || e.red && e.red !== 'youtube' && !dijo.includes(' En YouTube, ') ? '' : fila([...D.salio, ...D.proximos.filter(x => x.dia === 'Hoy')].slice(0, 4).map(x => en_cara(x.canal, x.hora, x.ya ? VA : '', x.ya ? '' : 'falta'))),
     listos: () => { const l = ultimo && ultimo.r.listos; return l && !e.canal ? caras(c => l[c]) : ''; },
     pagos() { const l = D.pagos.filter(x => dijo.includes(x.que)).slice(0, 3); return l.length === 1 ? fila([disquito(l[0], 6.4), `<b>${plataVer(l[0].monto)}</b>`]) : fila(l.map(x => parte(disquito(x, 5), `<span class="donde gris">${seguro(x.que)}</span>`))); },
   };
@@ -730,7 +737,7 @@ function muestra(e, dijo = '') {
 function que_quiere(t) {
   const r = ultimo && ultimo.r, abierta = r && r.propuesta && (v.si || v.no) && v.propuesta === r.propuesta.id, dijo = abierta && pendientes().find(p => p.accion === 'decidir' && p.id === r.propuesta.id && !p.enviado);
   return Charla.atiende(t, { gris: v.color === 'mute' && r && v.frase !== r.frase ? v.frase : null, dijo: dijo ? dijo.dice : null, pendiente: duda && duda.manda, antes: hablaba && Date.now() - hablaba.hora < 3 * L.MIN ? hablaba.e : null, recibido: ultimo ? ultimo.recibido : 0, oida: enEso(), espera: duda && duda.boton, pago: duda && duda.pago, seguro: duda && duda.seguro,
-    r: r && { ...r, propuesta: abierta ? r.propuesta : null, pagos: (r.pagos || D.pagos.length) && D.pagos.map(p => ({ que: p.que, monto: p.monto, dia: p.iso })) } }, Date.now());
+    r: r && { ...r, avisa: avisa(), propuesta: abierta ? r.propuesta : null, pagos: (r.pagos || D.pagos.length) && D.pagos.map(p => ({ que: p.que, monto: p.monto, dia: p.iso })) } }, Date.now());
 }
 const DE_LA_IDEA = ['propuesta', 'necesitas', 'idea_ayuda', 'idea_como', 'idea_riesgo', 'si_quizas', 'no_quizas', 'nose'];
 async function responde(t) {
@@ -805,12 +812,14 @@ function a_su_chat(texto) {
   const u = new URL(url), escribe = /^\/code\/new$/.test(u.pathname) && texto.length <= 1500; if (escribe) u.searchParams.set('q', texto);      // si no cabe entero en la dirección no se corta: va copiado
   window.open(u.href, '_blank', 'noopener'); if (!escribe) di(bien ? 'Copiado: pégalo' : 'Dilo ahí');
 }
+/* ¿le va a sonar cuando le contesten? El Panel de antes no avisaba de eso, y no lo dice */
+const avisa = () => puede && Notification.permission === 'granted' && !!ultimo && ultimo.r.avisa;
 /* lo que él pidió y lo que la fábrica contesta después, en su mismo sitio */
 function como_va(id) {
   const p = (ultimo && ultimo.r.pedidos || []).find(x => x.id === id), d = pendientes().find(x => x.id === id && x.accion === 'deshacer');
-  const sale = pendientes().find(x => x.id === id && x.accion === 'pedir'); if (sale && L.corre(sale, Date.now())) return { ella: red === 'sin' ? 'Sin internet. Lo mando apenas vuelva.' : 'Anotado. Te contesto aquí.', boton: 'Volver', sello: 'sale' };
+  const sale = pendientes().find(x => x.id === id && x.accion === 'pedir'); if (sale && L.corre(sale, Date.now())) return { ella: red === 'sin' ? 'Sin internet. Lo mando apenas vuelva.' : Charla.comoVa(null, null, red, avisa()).ella, boton: 'Volver', sello: 'sale' };
   if (d && !d.error) return L.corre(d, Date.now()) ? { ella: 'Lo voy a deshacer.', boton: 'Volver', sello: 'deshago' } : { ella: 'Anotado. Lo deshago.', sello: 'deshecho' };
-  return Charla.comoVa(p, d || pendientes().find(x => x.id === id), red);
+  return Charla.comoVa(p, d || pendientes().find(x => x.id === id), red, avisa());
 }
 function turno_pedido(id, texto) { const antes = turno; turno = nuevo_turno(true); burbuja(texto || 'Tu pedido', false); turno.dataset.pedido = id; turno = antes; }
 function turnos() {
