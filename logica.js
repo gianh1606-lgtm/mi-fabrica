@@ -78,8 +78,8 @@ const Logica = (() => {
   }
   function limpio(r) {
     if (!objeto(r) || !letras(r.frase).trim() || !letras(r.oir).trim()) return null;
-    const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta);
-    return { ...r, ...nuevos(r), mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
+    const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta), n = { ...r, ...nuevos(r) };
+    return { ...n, vistas: suman(n), mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
       meta: meta && { canales: objetos(meta.canales).map(c => ({ ...c, subs: entero(c.subs), vistas90: entero(c.vistas90), peldano: entero(c.peldano) })), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
       avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, avisa: r.avisa === true, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
   }
@@ -203,6 +203,19 @@ const Logica = (() => {
     const antes = r ? `Lo último que supe, ${horaDicha(r.hora, ahora)}, fue ${dia(Date.parse(r.hora)) === dia(ahora) ? `esto. ${r.oir}` : `esto: ${r.frase}.`}` : 'Todavía no tengo nada guardado.';      // el «hoy sale» de ayer ya no es hoy
     return (frase === 'Sin internet' ? 'Tu teléfono no tiene internet. ' : `El vigilante no contesta. ${r && r.frase === 'Sin noticias' ? '' : igual}Si mañana sigue así, dilo en tu chat de la fábrica. `) + antes;
   }
+  // Dos respuestas pueden cruzarse en el camino: la que salió antes de leer las redes no tapa los números que ya se ven, solo trae lo demás
+  const DE_LAS_REDES = ['redes', 'vistas', 'subs', 'meta'], horaRed = (r, k) => r && r.redes && r.redes[k] && r.redes[k].hora ? Date.parse(r.redes[k].hora) : NaN;
+  const masVieja = (a, b) => ['youtube', 'facebook'].some(k => horaRed(a, k) < horaRed(b, k)), losDe = r => Object.fromEntries(DE_LAS_REDES.map(k => [k, r[k]]));
+  const conFrescos = (nuevo, antes) => masVieja(nuevo, antes) ? { ...nuevo, ...losDe(antes) } : nuevo;
+  // De la que leyó las redes se toman solo los números: mientras viajaba, él pudo contestar una idea o mandar un pedido
+  const conNumeros = (antes, leido) => masVieja(leido, antes) || dia(Date.parse(leido.hora)) !== dia(Date.parse(antes.hora)) ? antes : { ...antes, ...losDe(leido) };
+  // Las de hoy: lo que suman las páginas, para que siempre cuadre con ellas. Lo que TikTok contó ayer es de ayer, y sin YouTube ni Facebook no hay suma
+  function suman(r) {
+    const x = r.redes, de = k => x[k] && x[k].hoy !== null && (k !== 'tiktok' || !!x[k].hora && dia(Date.parse(x[k].hora)) === dia(Date.parse(r.hora))) ? [x[k].hoy] : [], yf = x ? ['youtube', 'facebook'].flatMap(de) : [];
+    return !x ? entero(r.vistas) : yf.length ? [...yf, ...de('tiktok')].reduce((a, b) => a + b, 0) : null;
+  }
+  // Con la aplicación abierta, un número de más de cuatro minutos se pide otra vez: el Panel solo lee las redes cada dos horas
+  const FRESCO = 4 * MIN, tocaLeer = (r, ahora) => ['youtube', 'facebook'].some(k => ahora - horaRed(r, k) > FRESCO);
   // Con lo que se oye adentro: dos problemas pueden llevar la misma frase, y «Después» no debe tapar al segundo
   const avisoDe = r => `${r.frase}|${r.enlace || ''}|${r.oir}`;
   function vista(e) {
@@ -243,6 +256,6 @@ const Logica = (() => {
     return v;
   }
 
-  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, avisoDe, comoQuedo, corre, cuando, de64, dia, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, trasEstado, trasMandar, vista };
+  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, avisoDe, comoQuedo, conFrescos, conNumeros, corre, cuando, de64, dia, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, tocaLeer, trasEstado, trasMandar, vista };
 })();
 if (typeof module !== 'undefined') module.exports = Logica;

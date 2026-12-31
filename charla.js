@@ -258,11 +258,20 @@ const Charla = (() => {
     const salidas = (r.salidas || (r.proximo ? [{ ...r.proximo, titulo: r.proximo.titulo || null, salio: null }] : [])).filter(s => NOMBRES[s.canal] && !Number.isNaN(Date.parse(s.hora))).map(s => ({ ...s, ms: Date.parse(s.hora), ya: s.salio === true || !!s.salio && s.salio.youtube === 'salio' })).sort((a, b) => a.ms - b.ms);
     const suyo = (red, canal) => { const x = redes[red]; return !x ? null : canal ? (x.canales || []).find(c => c.canal === canal) || null : x; };
     const atras = red => red === 'tiktok' && redes.tiktok && redes.tiktok.hora ? dia(ahora) - dia(Date.parse(redes.tiktok.hora)) : deHoy ? 0 : 9, de = (red, canal) => { const y = atras(red) < 2 && suyo(red, canal); return y && hay(y.hoy) ? y.hoy : null; }, seg = (red, canal) => { const y = suyo(red, canal); return y && hay(y.seg) ? y.seg : null; };
-    const ayer = red => { const y = suyo(red) || {}, n = [y.ayer, y.hoy][atras(red)]; return hay(n) ? n : null; };      // TikTok cuenta una vez al día: antes de su cuenta de hoy, lo de ayer es lo último que contó
-    const suma = l => l.every(hay) && l.length ? l.reduce((a, b) => a + b, 0) : null, delCanal = canal => { const l = ['youtube', 'facebook'].map(k => de(k, canal)).filter(hay); return l.length ? l.reduce((a, b) => a + b, 0) : null; };
+    const ayer = red => { const y = suyo(red) || {}, n = [y.ayer, y.hoy][atras(red)]; return hay(n) ? n : null; };      // los números de TikTok llegan pocas veces al día: antes de su cuenta de hoy, lo de ayer es lo último que contó
+    const TRES = Object.keys(REDES), YF = ['youtube', 'facebook'], hoyDe = (red, canal) => atras(red) === 0 ? de(red, canal) : null, leida = red => Date.parse((redes[red] || {}).hora), manana = ms => lima(ms).getUTCHours() < 12;      // `de` puede ser lo de ayer; `hoyDe`, nunca
+    /** «hasta las cuatro y 21», si lo de hoy de esa red se leyó hace más de veinte minutos: nunca como si fuera de ahora. Si es de la otra mitad del día, lo dice: a las nueve de la noche, «las nueve y 5» son otras. */
+    const hasta = red => { const ms = leida(red), h = lima(ms).getUTCHours(); return ahora - ms > 20 * MIN && dia(ms) === dia(ahora) ? `hasta ${aLas(ms).slice(2)}${manana(ms) === manana(ahora) ? '' : ` de la ${h < 6 ? 'madrugada' : h < 12 ? 'mañana' : h < 19 ? 'tarde' : 'noche'}`}` : ''; };
+    /** Le agrega a lo que se dice, mientras quepa, hasta qué hora es lo de cada red atrasada. TikTok va al final: sus números siempre llegan después. */
+    const cola = (dicho, reds = TRES) => {
+      const l = []; for (const k of reds.filter(x => hay(hoyDe(x)) && hasta(x))) { const y = l.find(x => x[0] === hasta(k)); if (y) y[1].push(REDES[k]); else l.push([hasta(k), [REDES[k]]]); }
+      return l.reduce((a, [h, r]) => { const mas = `${a} ${junta(r)}, ${h}.`; return cuantas(mas) <= PALABRAS_MAX ? mas : a; }, dicho);
+    };
+    const sabidas = YF.filter(k => hay(hoyDe(k))), hastaTodas = sabidas.length && sabidas.every(hasta) ? `, ${hasta(sabidas.slice().sort((a, b) => leida(a) - leida(b))[0])}` : '', faltan = YF.filter(k => !hay(hoyDe(k))).map(k => REDES[k]);
+    const suma = l => l.every(hay) && l.length ? l.reduce((a, b) => a + b, 0) : null, delCanal = canal => { const l = TRES.map(k => hoyDe(k, canal)).filter(hay); return l.length ? l.reduce((a, b) => a + b, 0) : null; };
     const total = red => { const x = redes[red], l = x && (x.canales || []).map(c => c.vistas).filter(hay); return l && l.length ? l.reduce((a, b) => a + b, 0) : null; };
-    const van = ['youtube', 'facebook'].filter(k => hay(de(k))), solo = van.length === 1 ? ` en ${REDES[van[0]]}` : '';      // falta una red: lo que se suma no es el total
-    return { solo, canales, redes, salidas, de, seg, ayer, suma, delCanal, total, deHoy, vistas: deHoy && hay(r.vistas) ? r.vistas : null, subs: deHoy && hay(r.subs) ? r.subs : null, vienen: salidas.filter(s => s.ms > ahora && !s.ya), hoy: salidas.filter(s => dia(s.ms) === dia(ahora)) };
+    const van = TRES.filter(k => hay(hoyDe(k))), solo = van.length && faltan.length ? ` en ${junta(van.map(k => REDES[k]))}` : '';      // falta una red: lo que se suma no es el total. A TikTok no se le espera: casi siempre llega después
+    return { solo, canales, redes, salidas, de, hoyDe, hasta, hastaTodas, cola, faltan, atras, TRES, seg, ayer, suma, delCanal, total, deHoy, vistas: deHoy && hay(r.vistas) ? r.vistas : null, subs: deHoy && hay(r.subs) ? r.subs : null, vienen: salidas.filter(s => s.ms > ahora && !s.ya), hoy: salidas.filter(s => dia(s.ms) === dia(ahora)) };
   }
   const canalDe = video => Object.keys(NOMBRES).find(c => String(video || '').startsWith(c + '-')) || null;
   const deMas = l => l.filter(x => hay(x[1])).sort((a, b) => b[1] - a[1]);
@@ -274,11 +283,11 @@ const Charla = (() => {
   const tocaPagar = (r, ahora) => { const p = (r.pagos || []).slice().sort((a, b) => cobro(a, ahora) - cobro(b, ahora))[0], n = p ? cobro(p, ahora) : 9; return n > 3 ? '' : n < 0 ? `¿Ya pagaste ${p.que}? ${mayus(plazo(n))}.` : `Paga ${p.que}: ${dinero(p.monto)}, ${plazo(n)}.`; };
   const RESPONDE = {
     vistas(r, d, e) {
-      const YF = ['youtube', 'facebook'];
+      const YF = ['youtube', 'facebook'];      // de estas dos se dice también lo que falta; TikTok entra si tiene su número
       if (/\bvideos? (?:de(?:l| la| los| las)?|sobre) (?!hoy|ayer|manana|llama|tuerca|tribunal|you|face|tik|la jueza|capi|mis|todos)\w/.test(e.dicho)) return null;      // por video no hay números: mejor decirlo que dar los del canal
       if (e.cuando === 'ayer') {
         if (e.canal) return null;
-        const l = (e.red ? [e.red] : YF).map(k => [k, d.ayer(k)]), van = deMas(l), sin = l.filter(x => !hay(x[1])).map(x => REDES[x[0]]);
+        const l = (e.red ? [e.red] : d.TRES).map(k => [k, d.ayer(k)]), van = deMas(l), sin = l.filter(x => !hay(x[1]) && (e.red || YF.includes(x[0]))).map(x => REDES[x[0]]);
         return van.length ? `Ayer, ${junta(van.map(([k, n]) => `${numero(n)} en ${REDES[k]}`))}.${sin.length ? ` De ${junta(sin)} no lo tengo.` : ''}` : null;
       }
       if (e.cuando === 'semana') {
@@ -293,18 +302,18 @@ const Charla = (() => {
       if (e.red === 'tiktok') {
         const x = d.redes.tiktok || {}, n = d.de('tiktok', e.canal), y = e.canal ? ((x.canales || []).find(c => c.canal === e.canal) || {}).vistas : d.total('tiktok'), donde = e.canal ? `, en ${NOMBRES[e.canal]}` : '';
         if (x.falta) return FALTA[x.falta] || FALTA.espera;
-        return hay(n) ? `${numero(n)} en un día en TikTok${donde}.${hay(y) ? ` En treinta días, ${numero(y)}.` : ''}` : hay(y) ? `${numero(y)} en TikTok${donde}, en treinta días. Lo del último día todavía no llega.` : FALTA.espera;
+        return hay(n) ? `${numero(n)} ${d.atras('tiktok') ? 'ayer' : 'hoy'} en TikTok${donde}${d.hasta('tiktok') && ', ' + d.hasta('tiktok')}.${hay(y) ? ` En treinta días, ${numero(y)}.` : ''}` : hay(y) ? `${numero(y)} en TikTok${donde}, en treinta días. Lo del último día todavía no llega.` : FALTA.espera;
       }
-      if (e.red) { const n = d.de(e.red, e.canal); return hay(n) ? `${numero(n)} hoy en ${REDES[e.red]}${e.canal ? `, en ${NOMBRES[e.canal]}` : ''}.` : `${REDES[e.red]} todavía no me da las de hoy.`; }
+      if (e.red) { const n = d.de(e.red, e.canal); return hay(n) ? `${numero(n)} hoy en ${REDES[e.red]}${e.canal ? `, en ${NOMBRES[e.canal]}` : ''}${d.hasta(e.red) && ', ' + d.hasta(e.red)}.` : `${REDES[e.red]} todavía no me da las de hoy.`; }
       if (e.canal) {
-        const l = deMas(YF.map(k => [k, d.de(k, e.canal)])), n = d.delCanal(e.canal);
-        return !hay(n) ? hay(d.vistas) ? `Por canal no lo tengo. Entre los tres, ${numero(d.vistas)} hoy.` : null : l.length > 1 ? `${NOMBRES[e.canal]} lleva ${numero(n)} hoy: ${junta(l.map(([k, x]) => `${numero(x)} en ${REDES[k]}`))}.` : `${numero(n)} hoy en ${NOMBRES[e.canal]}, en ${REDES[l[0][0]]}.`;
+        const l = deMas(d.TRES.map(k => [k, d.hoyDe(k, e.canal)])), n = d.delCanal(e.canal);
+        return !hay(n) ? hay(d.vistas) ? `Por canal no lo tengo. Entre los tres, ${numero(d.vistas)} hoy.` : null : d.cola(l.length > 1 ? `${NOMBRES[e.canal]} lleva ${numero(n)} hoy: ${junta(l.map(([k, x]) => `${numero(x)} en ${REDES[k]}`))}.` : `${numero(n)} hoy en ${NOMBRES[e.canal]}, en ${REDES[l[0][0]]}.`, l.map(x => x[0]));
       }
-      if (e.porCanal) { const l = deMas(Object.keys(NOMBRES).map(c => [c, d.delCanal(c)])); if (l.length) return `Hoy${d.solo}, ${junta(l.map(([c, n]) => `${NOMBRES[c]} ${numero(n)}`))}.`; }
-      const l = deMas(YF.map(k => [k, d.de(k)])), t = d.de('tiktok'), cola = hay(t) ? ` Aparte, ${numero(t)} en un día en TikTok.` : '';      // con las mismas palabras que su página
-      if (!l.length) return hay(d.vistas) ? `${numero(d.vistas)} hoy, entre YouTube y Facebook.${cola}` : 'Todavía no tengo las vistas de hoy.';
+      if (e.porCanal) { const l = deMas(Object.keys(NOMBRES).map(c => [c, d.delCanal(c)])); if (l.length) return d.cola(`Hoy${d.solo}, ${junta(l.map(([c, n]) => `${NOMBRES[c]} ${numero(n)}`))}.`); }
+      const l = deMas(d.TRES.map(k => [k, d.hoyDe(k)])), falta = `${d.faltan.length ? ` De ${junta(d.faltan)} no lo tengo.` : ''}${hay(d.de('tiktok')) && d.atras('tiktok') ? ' TikTok todavía no cuenta las de hoy.' : ''}`;      // suma lo mismo que la portada
+      if (!l.length) return hay(d.vistas) ? `${numero(d.vistas)} hoy.` : 'Todavía no tengo las vistas de hoy.';
       const partes = junta(l.map(([k, n]) => `${numero(n)} en ${REDES[k]}`)), s = l.reduce((a, x) => a + x[1], 0);
-      return l.length > 1 && (!hay(d.vistas) || s === d.vistas) ? `${numero(s)} hoy: ${partes}.${cola}` : `Hoy, ${partes}.${cola}`;      // si las partes no suman lo de la pantalla, no se dice un total que se contradiga
+      return d.cola(`${l.length > 1 && (!hay(d.vistas) || s === d.vistas) ? `${numero(s)} hoy: ` : 'Hoy, '}${partes}.${falta}`);      // si las partes no suman lo de la pantalla, no se dice un total que se contradiga
     },
     numeros: (r, d) => { const y = d.canales.reduce((a, c) => a + c.subs, 0); return hay(d.vistas) && y ? `Hoy, ${numero(d.vistas)} vistas${d.solo}${hay(d.subs) && d.subs > 0 ? ` y ${d.subs} suscriptores más` : ''}. En total, ${numero(y)} suscriptores.` : null; },
     subs(r, d, e) {
@@ -320,8 +329,11 @@ const Charla = (() => {
       return `${suyo.length > 1 ? `${numero(y)}: ` : ''}${junta(suyo.map(c => `${numero(c.subs)} en ${NOMBRES[c.canal]}`))}.${mas(d.subs)}`;
     },
     comparar(r, d, e) {
-      const l = (e.red ? [e.red] : ['youtube', 'facebook']).map(k => [k, d.de(k), k === 'tiktok' ? (d.redes.tiktok || {}).ayer : d.ayer(k)]).filter(x => hay(x[1]) && hay(x[2])); if (e.canal || !l.length || /\bsemana|mes\b/.test(e.dicho)) return null;
-      const [h, a] = [1, 2].map(i => l.reduce((t, x) => t + x[i], 0)); if (e.red === 'tiktok') return `TikTok sumó ${numero(h)} en un día. El día anterior, ${numero(a)}.`; return `${l.length > 1 ? 'Hoy van' : `En ${REDES[l[0][0]]} van`} ${numero(h)}${h > a ? '. Ya pasó lo de ayer' : ''}. Ayer, el día entero, fueron ${numero(a)}.`;      // a media mañana hoy siempre pierde: se dan los dos números y no se juzga
+      const l = (e.red ? [e.red] : d.TRES).map(k => [k, e.red ? d.de(k) : d.hoyDe(k), (d.redes[k] || {}).ayer]).filter(x => hay(x[1]) && hay(x[2])); if (e.canal || !l.length || /\bsemana|mes\b/.test(e.dicho)) return null;
+      const [h, a] = [1, 2].map(i => l.reduce((t, x) => t + x[i], 0)), suyas = l.map(x => x[0]), todas = suyas.length === d.TRES.length;
+      if (e.red === 'tiktok' && d.atras('tiktok')) return `TikTok sumó ${numero(h)} ayer. El día anterior, ${numero(a)}.`;
+      // si alguna queda fuera, se dice cuáles son: con otro total que el de la portada y sin decir por qué, no le cuadraba. A media mañana hoy siempre pierde: se dan los dos números y no se juzga
+      return d.cola(`${todas ? 'Hoy van' : `En ${junta(suyas.map(k => REDES[k]))} van`} ${numero(h)}${todas ? '' : ' hoy'}${h > a ? '. Ya pasó lo de ayer' : ''}. Ayer, el día entero, fueron ${numero(a)}.`, suyas);
     },
     /** De la hora, y de la salida si el Panel es el de antes, solo se sabe lo de YouTube: de las otras dos se dice que no se sabe. */
     soloYoutube(que, r, d, e, ahora) { const x = RESPONDE[que](r, d, { ...e, red: null }, ahora); return x && `De ${REDES[e.red]} no lo sé. En YouTube, ${x[0].toLowerCase()}${x.slice(1).replace(/: «[^»]*»/, '')}`; },
@@ -382,8 +394,8 @@ const Charla = (() => {
     },
     mejor(r, d, e, ahora) {
       if (e.cuando === 'ayer' && !/\b(canal|canales|red|redes|donde)\b/.test(e.dicho)) { const x = ['youtube', 'facebook'].flatMap(k => ((d.redes[k] || {}).ultimos || []).filter(y => hay(y.vistas) && NOMBRES[y.canal] && (!e.canal || y.canal === e.canal) && (!e.red || k === e.red) && dia(Date.parse(y.salio)) === dia(ahora) - 1).map(y => ({ ...y, red: k }))).sort((a, b) => b.vistas - a.vistas)[0]; return x ? `De los de ayer, ${titulo(x.titulo, NOMBRE_ENTERO)}: ${numero(x.vistas)} en ${REDES[x.red]}.` : null; }
-      if (/\b(canal|canales)\b/.test(e.dicho) && !e.canal) { const l = deMas(Object.keys(NOMBRES).map(c => [c, e.red ? d.de(e.red, c) : d.delCanal(c)])); return l.length ? `Hoy, ${NOMBRES[l[0][0]]}: ${numero(l[0][1])} vistas${e.red ? ` en ${REDES[e.red]}` : d.solo}.${l[1] ? ` Sigue ${NOMBRES[l[1][0]]}, con ${numero(l[1][1])}.` : ''}` : null; }
-      if (/\b(red|redes|donde)\b/.test(e.dicho)) { const l = deMas(['youtube', 'facebook'].map(k => [k, d.de(k, e.canal)])); const t = d.de('tiktok', e.canal); return l.length > 1 ? `Hoy, ${REDES[l[0][0]]}: ${numero(l[0][1])} vistas. ${REDES[l[1][0]]}, ${numero(l[1][1])}.${hay(t) ? ` Aparte, TikTok sumó ${numero(t)} en un día.` : ''}` : null; }
+      if (/\b(canal|canales)\b/.test(e.dicho) && !e.canal) { const l = deMas(Object.keys(NOMBRES).map(c => [c, e.red ? d.de(e.red, c) : d.delCanal(c)])); return l.length ? d.cola(`${e.red && d.atras(e.red) ? 'Ayer' : 'Hoy'}, ${NOMBRES[l[0][0]]}: ${numero(l[0][1])} vistas${e.red ? ` en ${REDES[e.red]}` : d.solo}.${l[1] ? ` Sigue ${NOMBRES[l[1][0]]}, con ${numero(l[1][1])}.` : ''}`, e.red ? [e.red] : d.TRES) : null; }
+      if (/\b(red|redes|donde)\b/.test(e.dicho)) { const l = deMas(d.TRES.map(k => [k, d.hoyDe(k, e.canal)])); return l.length > 1 ? d.cola(`Hoy, ${REDES[l[0][0]]}: ${numero(l[0][1])} vistas. ${junta(l.slice(1).map(([k, n]) => `${REDES[k]}, ${numero(n)}`))}.`) : null; }
       const l = Object.keys(REDES).filter(k => !e.red || k === e.red).map(k => [k, (d.redes[k] || {}).mejor]).filter(x => x[1] && hay(x[1].vistas) && NOMBRES[x[1].canal] && (!e.canal || x[1].canal === e.canal)).sort((a, b) => b[1].vistas - a[1].vistas)[0];
       return l ? `${titulo(l[1].titulo, NOMBRE_ENTERO)}, de ${NOMBRES[l[1].canal]}: ${numero(l[1].vistas)} vistas en ${REDES[l[0]]}.` : null;
     },
@@ -408,17 +420,17 @@ const Charla = (() => {
     idea_ayuda: r => corta(r.propuesta.ayuda), idea_como: r => corta(`${r.propuesta.que} ${r.propuesta.como}`), idea_riesgo: r => { const n = r.propuesta.cuesta_videos; return corta(`${n > 0 ? `Cuesta lo que ${n === 1 ? 'un video' : n + ' videos'}.` : `No cuesta dinero${n === 0 ? ' ni videos' : ''}.`} ${r.propuesta.no_perjudica}`); },
     canal(r, d, e, ahora) {
       const c = d.canales.find(x => x.canal === e.canal), n = d.delCanal(e.canal), s = d.vienen.find(x => x.canal === e.canal); if (!c) return null;
-      return `${NOMBRES[e.canal]}: ${numero(c.subs)} suscriptores${hay(n) ? ` y ${numero(n)} vistas hoy${d.solo}` : ''}. ${s ? `El próximo, ${queDia(s.ms, ahora)} ${aLas(s.ms)}.` : 'Sin video por salir.'}`;
+      return `${NOMBRES[e.canal]}: ${numero(c.subs)} suscriptores${hay(n) ? ` y ${numero(n)} vistas hoy${d.solo}${d.hastaTodas}` : ''}. ${s ? `El próximo, ${queDia(s.ms, ahora)} ${aLas(s.ms)}.` : 'Sin video por salir.'}`;
     },
     red(r, d, e) {
       if (e.red === 'tiktok') return RESPONDE.vistas(r, d, { ...e, cuando: null });
       const n = d.de(e.red), g = d.seg(e.red); if (!hay(n)) return `${REDES[e.red]} todavía no me da las vistas de hoy.${hay(g) ? ` Tienes ${numero(g)} seguidores.` : ''}`;
       const l = deMas(Object.keys(NOMBRES).map(c => [c, d.de(e.red, c)])).filter(x => x[1] > 0);
-      return `${REDES[e.red]}: ${numero(n)} hoy${l.length ? `. Va primero ${NOMBRES[l[0][0]]}, con ${numero(l[0][1])}` : ''}.${hay(g) ? ` Tienes ${numero(g)} ${e.red === 'youtube' ? 'suscriptores' : 'seguidores'}.` : ''}`;
+      return `${REDES[e.red]}: ${numero(n)} hoy${d.hasta(e.red) && ', ' + d.hasta(e.red)}${l.length ? `. Va primero ${NOMBRES[l[0][0]]}, con ${numero(l[0][1])}` : ''}.${hay(g) ? ` Tienes ${numero(g)} ${e.red === 'youtube' ? 'suscriptores' : 'seguidores'}.` : ''}`;
     },
     todo(r, d, e, ahora) {
       const p = tocaPagar(r, ahora); if (r.color === 'bad') return RESPONDE.necesitas(r, d, e, ahora); if (r.color !== 'ok' && r.color !== 'idea') return corta(`${p ? p + ' ' : ''}${r.frase}. ${breve(r.oir)}`);
-      const s = d.vienen[0]; return [p || 'Todo bien.', hay(d.vistas) ? `Van ${numero(d.vistas)} vistas hoy${d.solo}.` : '', s ? `El próximo, ${queDia(s.ms, ahora)} ${aLas(s.ms)}, en ${NOMBRES[s.canal]}.` : '', r.propuesta ? `Espera tu sí: «${r.propuesta.frase}».` : ''].filter(Boolean).join(' ');
+      const s = d.vienen[0]; return [p || 'Todo bien.', hay(d.vistas) ? `Van ${numero(d.vistas)} vistas hoy${d.solo}${d.hastaTodas}.` : '', s ? `El próximo, ${queDia(s.ms, ahora)} ${aLas(s.ms)}, en ${NOMBRES[s.canal]}.` : '', r.propuesta ? `Espera tu sí: «${r.propuesta.frase}».` : ''].filter(Boolean).join(' ');
     },
     pedidos(r, d, e) {
       const l = r.pedidos || []; if (!l.length) return 'No me has pedido nada todavía.';
