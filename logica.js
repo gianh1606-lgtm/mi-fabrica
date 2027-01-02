@@ -57,8 +57,10 @@ const Logica = (() => {
   function limpiaRed(x) {
     // los ceros de antes de su primera vista son días que todavía no se contaban: no es que no hubo, es que no se sabe
     const m = objeto(x.mejor), crudos = (Array.isArray(x.dias) ? x.dias : []).slice(-14).map(entero), n = crudos.length, primera = crudos.findIndex(d => d > 0), sin = i => crudos[i] === 0 && (primera < 0 || i < primera), dias = crudos.map((d, i) => sin(i) ? null : d);
+    // cada canal va por su lado: sus días, lo que ganó hoy y su video con más vistas. El Panel de antes no los mandaba: entonces van en null
+    const suyos = d => { const l = (Array.isArray(d) ? d : []).slice(-14).map(entero); return !l.length ? null : [...Array(14 - l.length).fill(null), ...l].map((n, i) => n === 0 && (dias[i - 14 + dias.length] ?? null) === null ? null : n); }, suMejor = y => objeto(y) && corto(y.titulo, 120) ? { titulo: corto(y.titulo, 120), vistas: entero(y.vistas) } : null;
     return { hoy: sin(n - 1) ? null : entero(x.hoy), ayer: sin(n - 2) ? null : entero(x.ayer), seg: entero(x.seg), seg_hoy: entero(x.seg_hoy), dias: [...Array(14 - dias.length).fill(null), ...dias],
-      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: sin(n - 1) ? null : entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas) })),
+      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: sin(n - 1) ? null : entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas), ...('seg_hoy' in c && { seg_hoy: entero(c.seg_hoy) }), ...('dias' in c && { dias: suyos(c.dias) }), ...('mejor' in c && { mejor: suMejor(c.mejor) }) })),
       ultimos: objetos(x.ultimos).filter(u => CANALES.includes(u.canal) && corto(u.titulo, 120) && fechaBuena(u.salio)).slice(0, 8).map(u => ({ canal: u.canal, titulo: corto(u.titulo, 120), vistas: entero(u.vistas), hoy: entero(u.hoy), salio: u.salio })),
       mejor: m && CANALES.includes(m.canal) && corto(m.titulo, 120) ? { canal: m.canal, titulo: corto(m.titulo, 120), vistas: entero(m.vistas) } : null, hora: fechaBuena(x.hora), falta: ['permiso', 'espera'].includes(x.falta) ? x.falta : null };
   }

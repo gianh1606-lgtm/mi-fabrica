@@ -11,11 +11,11 @@ const ico = (id, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#
 const ARO = '<svg class="aro" viewBox="0 0 232 232" aria-hidden="true"><circle cx="116" cy="116" r="113" opacity=".16"/><circle class="va" cx="116" cy="116" r="113" pathLength="100" stroke-dasharray="0 200"/></svg>';
 
 /* ═════════ los datos ═════════ */
-const C = { soplon: { nombre: 'Tuerca', cara: 'caras/soplon.webp' }, llamastro: { nombre: 'Llamastro', cara: 'caras/llamastro.webp' }, tribunal: { nombre: 'Tribunal', cara: 'caras/tribunal.webp' } }, REDES = ['youtube', 'facebook', 'tiktok'];
-const PAG = ['pagos', 'inicio', ...REDES];                       // Inicio al medio: a un lado los pagos, al otro las redes
-const NOMBRE = { pagos: 'Pagos', inicio: 'Inicio', youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok' };
+const C = { soplon: { nombre: 'Tuerca', cara: 'caras/soplon.webp' }, llamastro: { nombre: 'Llamastro', cara: 'caras/llamastro.webp' }, tribunal: { nombre: 'Tribunal', cara: 'caras/tribunal.webp' } }, REDES = ['youtube', 'facebook', 'tiktok'], CAN = ['soplon', 'llamastro', 'tribunal'];
+const PAG = ['pagos', 'inicio', ...CAN];                         // Inicio al medio: a un lado los pagos, al otro los canales, cada uno con lo suyo («cada canal es independiente», 2-01-2027)
+const NOMBRE = { pagos: 'Pagos', inicio: 'Inicio', soplon: 'Tuerca', llamastro: 'Llamastro', tribunal: 'Tribunal', youtube: 'YouTube', facebook: 'Facebook', tiktok: 'TikTok' };
 const GENTE = { youtube: 'suscriptores', facebook: 'seguidores', tiktok: 'seguidores' };
-const COLOR = { pagos: 'var(--oro)', youtube: 'var(--youtube)', facebook: 'var(--facebook)', tiktok: 'var(--tiktok)' };
+const COLOR = { pagos: 'var(--oro)', soplon: 'var(--soplon)', llamastro: 'var(--llamastro)', tribunal: 'var(--tribunal)', youtube: 'var(--youtube)', facebook: 'var(--facebook)', tiktok: 'var(--tiktok)' };
 const MES = { ene: 'enero', feb: 'febrero', mar: 'marzo', abr: 'abril', may: 'mayo', jun: 'junio', jul: 'julio', ago: 'agosto', sep: 'septiembre', oct: 'octubre', nov: 'noviembre', dic: 'diciembre' };
 const URGE = 3;                                                  // desde cuántos días antes se enciende la alerta de pago
 const TARDE = 4, PRIMERO = '2027-01-01';                         // el que se pasó y nadie marcó se queda a la vista estos días. Los de antes de esa fecha no se preguntan: ya pasaron
@@ -30,8 +30,10 @@ const dia = d => d.replace(/(\d+) (\w+)/, (_, n, m) => `${n} de ${MES[m] || m}`)
 /* números y plata para decirlos en voz alta */
 const UNI = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(' ');
 const DEC = ',,,treinta,cuarenta,cincuenta,sesenta,setenta,ochenta,noventa'.split(','), CEN = ',ciento,doscientos,trescientos,cuatrocientos,quinientos,seiscientos,setecientos,ochocientos,novecientos'.split(',');
+let escrito = false;      // lo mismo que se oye, para leerlo: con cifras, que de un vistazo se entienden
+const por_escrito = f => { escrito = true; try { return f(); } finally { escrito = false; } };
 function letras(n, forma = '') {
-  if (!Number.isFinite(n)) return 'no sé cuántos'; if (n < 0) return 'menos ' + letras(-n, forma); n = Math.round(n);
+  if (!Number.isFinite(n)) return 'no sé cuántos'; if (escrito) return num(n); if (n < 0) return 'menos ' + letras(-n, forma); n = Math.round(n);
   const tres = x => x === 100 ? 'cien' : [CEN[x / 100 | 0], x % 100 < 30 ? (x % 100 ? UNI[x % 100] : '') : DEC[x % 100 / 10 | 0] + (x % 10 ? ' y ' + UNI[x % 10] : '')].filter(Boolean).join(' ');
   const mm = n / 1e6 | 0, mi = n % 1e6 / 1e3 | 0;
   let t = [mm && (mm === 1 ? 'un millón' : tres(mm) + ' millones'), mi && (mi === 1 ? 'mil' : tres(mi) + ' mil'), n % 1e3 && tres(n % 1e3)].filter(Boolean).join(' ') || 'cero';
@@ -39,12 +41,12 @@ function letras(n, forma = '') {
   return forma === 'f' ? t.replace(/cientos/g, 'cientas').replace(/quinientos/g, 'quinientas').replace(/uno$/, 'una') : forma === 'm' ? t.replace(/veintiuno$/, 'veintiún').replace(/uno$/, 'un') : t;
 }
 function plata(m) {
-  const x = /^(\D+?)\s*([\d,]+)(?:\.(\d+))?$/.exec(m); if (!x) return seguro(m); const [, signo, e, c] = x, n = +e.replace(/,/g, ''), dolar = /US/.test(signo);
+  if (escrito) return m; const x = /^(\D+?)\s*([\d,]+)(?:\.(\d+))?$/.exec(m); if (!x) return seguro(m); const [, signo, e, c] = x, n = +e.replace(/,/g, ''), dolar = /US/.test(signo);
   return `${letras(n, 'm')} ${dolar ? 'dólar' : 'sol'}${n === 1 ? '' : 'es'}${+c ? ' con ' + letras(+c) : ''}`;
 }
 /* la moneda, en chico: lo que se lee es la cifra */
 const plataVer = m => { const x = /^(\D+?)\s*([\d.,]+)$/.exec(m); return x ? `<small class="moneda">${seguro(x[1])}</small>${x[2]}` : seguro(m); };
-const fecha = d => { const [n, m] = d.split(' '); return `el ${n === '1' ? 'primero' : letras(+n)} de ${MES[m] || m}`; };
+const fecha = d => { const [n, m] = d.split(' '); return `el ${n === '1' && !escrito ? 'primero' : letras(+n)} de ${MES[m] || m}`; };
 const faltan = n => n === -1 ? 'Fue ayer' : n < 0 ? `Fue hace ${letras(-n, 'm')} días` : n === 0 ? 'Es hoy' : n === 1 ? 'Es mañana' : `Faltan ${letras(n, 'm')} días`;
 
 const TRAZO = {
@@ -262,7 +264,6 @@ function cuota(p, idos, ahora) {
   const lejos = iso => L.dia(Date.parse(iso + 'T12:00:00-05:00')) - L.dia(ahora), ya = iso => idos.includes(`${p.que}|${iso}`), paso = ((lee('cobros') || {})[p.que] || {}).paso, van = [paso, ...[...Array(60)].map((_, n) => otroMes(p.dia, n))].filter((iso, i) => iso && lejos(iso) >= -TARDE && (i || lejos(iso) < 0 && iso >= PRIMERO)), iso = van.find(x => !ya(x)) || van[van.length - 1], [, m, n] = iso.split('-');
   return { que: p.que, monto: p.monto, nota: iso === p.dia && p.nota || '', iso, dia: `${+n} ${Object.keys(MES)[m - 1]}`, faltan: lejos(iso), antes: van.find(x => x < iso && ya(x)) || null };
 }
-const cuenta_hoy = x => x.vistas_hoy != null && !x.atras;
 function datos() {
   const r = ultimo && ultimo.r || {}, ahora = Date.now(), paso = r.hora ? L.dia(ahora) - L.dia(Date.parse(r.hora)) : 0, fresco = !!r.hora && paso === 0, redes = {};
   for (const k of REDES) {
@@ -270,17 +271,25 @@ function datos() {
     const x = r.redes && r.redes[k] || {}, dias = x.dias || Array(14).fill(null), can = x.canales || [], lento = k === 'tiktok', atras = lento && x.hora ? Math.max(0, L.dia(ahora) - L.dia(Date.parse(x.hora))) : 0, vale = lento && x.hora ? atras < 2 : fresco;
     redes[k] = { lento, atras, hora: x.hora || null, vistas_hoy: vale ? x.hoy ?? null : null, ayer: vale ? x.ayer ?? null : null, ganados_hoy: fresco ? x.seg_hoy ?? null : null, seguidores: x.seg ?? null, falta: x.falta || null, mejor: x.mejor || null,
       dias: paso > 0 && !(lento && x.hora) ? [...dias.slice(paso, -1), null, ...Array(Math.min(14, paso)).fill(null)].slice(-14) : dias,
-      canales: [...can, ...L.CANALES.filter(c => !can.some(o => o.canal === c)).map(c => ({ canal: c }))].map(c => ({ canal: c.canal, hoy: vale ? c.hoy ?? null : null, seguidores: c.seg ?? null, vistas: c.vistas ?? null })) };
+      canales: [...can, ...L.CANALES.filter(c => !can.some(o => o.canal === c)).map(c => ({ canal: c }))].map(c => ({ canal: c.canal, hoy: vale ? c.hoy ?? null : null, seguidores: c.seg ?? null, vistas: c.vistas ?? null, ganados: fresco ? c.seg_hoy ?? null : null, dias: c.dias || null, mejor: c.mejor || null })) };
     // y mientras no se sepa ni eso, el total de sus videos de los últimos 30 días
     redes[k].total = lento && redes[k].vistas_hoy == null ? suma(redes[k].canales.map(c => c.vistas)) : null;
   }
-  const subs = suma(v.meta.map(c => c.subs)), y = redes.youtube, f = redes.facebook;
-  const vistas = fresco && Number.isFinite(r.vistas) ? r.vistas : null, crudas = r.salidas || (r.proximo && r.proximo.canal ? [{ canal: r.proximo.canal, hora: r.proximo.hora, titulo: '', salio: false }] : []);
+  const crudas = r.salidas || (r.proximo && r.proximo.canal ? [{ canal: r.proximo.canal, hora: r.proximo.hora, titulo: '', salio: false }] : []);
   const sal = crudas.map(s => ({ ...s, ms: Date.parse(s.hora) })).filter(s => C[s.canal] && s.ms).sort((a, b) => a.ms - b.ms), pon1 = s => ({ ms: s.ms, canal: s.canal, titulo: s.titulo || '', cuando: L.cuando(s.hora, ahora), dia: L.cuando(s.hora, ahora).split(' ')[0], hora: horaDe(s.ms), dicha: L.horaDicha(s.hora, ahora), ya: s.salio === true });
   const idos = marcados();
+  /* cada canal con lo suyo: sus tres redes, sus días y su video con más vistas. Nada se suma con otro canal */
+  const canal = Object.fromEntries(CAN.map(c => {
+    const suyas = Object.fromEntries(REDES.map(k => { const x = redes[k], y = x.canales.find(o => o.canal === c), corre = x.lento ? x.atras : paso; return [k, { red: k, lento: x.lento, atras: x.atras, hora: x.hora, falta: x.falta, hoy: y.hoy, seguidores: y.seguidores, ganados: y.ganados, vistas: y.vistas, dias: y.dias && (corre > 0 ? [...y.dias.slice(corre, x.lento ? 14 : 13), ...Array(Math.min(14, corre) + (x.lento ? 0 : 1)).fill(null)].slice(-14) : y.dias) }]; }));      // lo que iba ayer a las diez no es lo de ayer: ese día queda sin saberse. TikTok sí manda días enteros
+    const van = REDES.filter(k => suyas[k].hoy != null && !suyas[k].atras), hoy = suma(van.map(k => suyas[k].hoy));
+    // un día se sabe si YouTube o Facebook lo contaron; el de hoy es lo que se ve en el círculo
+    const dias = [...Array(14)].map((_, i) => { const d = Object.fromEntries(REDES.map(k => [k, i === 13 ? van.includes(k) ? suyas[k].hoy : null : suyas[k].dias ? suyas[k].dias[i] : null])); return d.youtube == null && d.facebook == null && !(i === 13 && van.length) ? null : { ...d, suma: suma(REDES.map(k => d[k])) }; });
+    const suyos = REDES.flatMap(k => { const x = r.redes && r.redes[k] || {}, y = (x.canales || []).find(o => o.canal === c); return (y && y.mejor ? [y.mejor] : [x.mejor, ...x.ultimos || []].filter(m => m && m.canal === c)).filter(m => m.vistas > 0).map(m => ({ titulo: m.titulo, vistas: m.vistas, red: k })); });
+    return [c, { canal: c, redes: suyas, van, hoy, dias, mejor: suyos.sort((a, b) => b.vistas - a.vistas)[0] || null, proximo: sal.filter(s => s.canal === c && s.salio !== true && s.ms > ahora - 30 * L.MIN).map(pon1)[0] || null }];
+  }));
   return {
-    // los suscriptores son los de YouTube: los mismos de la carrera a la moneda. Los de Facebook viven en su página
-    todo: { vistas_hoy: vistas, ayer: (l => l.every(x => x.ayer != null) ? suma(l.map(x => x.ayer)) : null)([y, f, ...(cuenta_hoy(redes.tiktok) ? [redes.tiktok] : [])]), gente: y.seguidores ?? subs, ganados_hoy: y.seguidores != null ? y.ganados_hoy : fresco && Number.isFinite(r.subs) ? r.subs : null },
+    canal,
+    gente: redes.youtube.seguidores ?? suma(v.meta.map(c => c.subs)),
     redes, salio: sal.filter(s => s.salio === true && L.dia(s.ms) === L.dia(ahora)).map(pon1), proximos: sal.filter(s => s.salio !== true && s.ms > ahora - 30 * L.MIN).slice(0, 9).map(pon1),
     meta: { pide: v.meta[0] ? v.meta[0].pide : 500, canales: v.meta.length ? v.meta : L.CANALES.map(c => ({ canal: c, subs: null })) },
     pagos: cobros(r.pagos || [], ahora).map(p => cuota(p, idos, ahora)).sort((a, b) => a.faltan - b.faltan),
@@ -291,24 +300,23 @@ function datos() {
 const de_ = t => /mill(ón|ones)$/.test(t) ? t + ' de' : t, vistas_ = n => `${de_(letras(n, 'f'))} vista${n === 1 ? '' : 's'}`, gente_ = (n, r) => `${de_(letras(n, 'm'))} ${n === 1 ? GENTE[r].slice(0, -2) : GENTE[r]}`;
 const dice_pago = p => `${p.que}: ${plata(p.monto)}, ${fecha(p.dia)}. ${faltan(p.faltan)}.${p.nota ? ` ${p.nota[0].toUpperCase()}${p.nota.slice(1).replace(/[.\s]+$/, '')}.` : ''}`;
 const plazo = n => n === 0 ? ['Hoy', ''] : n === 1 ? ['Mañana', ''] : n === -1 ? ['Ayer', ''] : n < 0 ? [String(-n), 'días tarde'] : [String(n), 'días'], tarde = p => p.faltan < 0;
-const dice_canal = (c, r) => D.redes[r].total != null && c.vistas != null ? `${C[c.canal].nombre} lleva ${vistas_(c.vistas)} en los últimos treinta días.` : `${C[c.canal].nombre} ${c.hoy == null ? 'todavía no tiene las vistas de hoy' : D.redes[r].atras ? `sumó ${vistas_(c.hoy)} ayer` : `lleva ${vistas_(c.hoy)} hoy${pasada(D.redes[r]) ? `, hasta ${L.horaDicha(D.redes[r].hora, Date.now()).replace(/^hoy a /, '')}` : ''}`}${c.seguidores == null ? '' : ` y tiene ${gente_(c.seguidores, r)}`}.`;
-function dice_red(r) {
-  const x = D.redes[r], n = x.vistas_hoy, g = x.ganados_hoy, cola = x.seguidores == null ? '' : ` Tienes ${gente_(x.seguidores, r)}${g > 0 ? `, ${letras(g)} más hoy` : ''}.`;
-  const uno = x.canales.find(c => c.hoy > 0), va = uno ? ` ${C[uno.canal].nombre} va primero.` : '', vieja = pasada(x) ? `${app.dataset.estado === 'sin' ? 'No tienes internet. ' : ''}Esto es de ${L.horaDicha(x.hora, Date.now())}. `.replace(' de el ', ' del ') : '';
-  if (x.total != null) return `${vieja}En ${NOMBRE[r]} van ${vistas_(x.total)} en los últimos treinta días. Las del último día todavía no me llegan.${cola}`;
-  if (n == null) return `${vieja}${x.falta === 'permiso' ? `A ${NOMBRE[r]} le falta un permiso para darme sus números.` : `${NOMBRE[r]} todavía no me da las vistas${x.lento ? '' : ' de hoy'}.`}${x.ayer == null || x.lento ? '' : ` Ayer fueron ${letras(x.ayer, 'f')}.`}${cola}`;
-  if (x.lento) return `${vieja}En ${NOMBRE[r]} ${x.atras ? 'fueron' : 'van'} ${vistas_(n)} ${x.atras ? 'ayer' : 'hoy'}${x.ayer != null && n > x.ayer ? x.atras ? ', más que el día anterior' : ', y ya pasaste a ayer' : ''}. Sus números me llegan pocas veces al día.${va}`;
-  // hoy va a medias y ayer fue entero: solo se compara cuando ya le ganó
-  return `${vieja}En ${NOMBRE[r]} van ${vistas_(n)} hoy${x.ayer != null && n > x.ayer ? ', y ya pasaste a ayer' : ''}.${x.ayer != null && n < x.ayer ? ` Ayer, en todo el día, fueron ${letras(x.ayer, 'f')}.` : ''}${va}${cola}`;
+/* lo de una red en un canal. «solo»: cuando se dice suelta, con el nombre del canal */
+const hora_dicha = x => escrito ? a_las(x).replace(/^a /, '') : L.horaDicha(x.hora, Date.now()).replace(/^hoy a /, ''), sale_ = p => escrito ? `${p.dia.toLowerCase()} a la${p.hora.startsWith('1:') ? '' : 's'} ${p.hora}` : p.dicha;
+function dice_red(c, r, solo) {
+  const x = D.canal[c].redes[r], de = solo ? `En ${NOMBRE[r]}, ${NOMBRE[c]} ` : `${NOMBRE[r]}: `, vieja = x.hoy != null && !x.atras && pasada(x), gente = x.seguidores == null ? '' : `${solo ? ' y tiene ' : vieja || !escrito ? ', y ' : ' y '}${gente_(x.seguidores, r)}${x.ganados > 0 ? `, ${letras(x.ganados)} más hoy` : ''}`;
+  if (x.hoy != null) return `${de}${solo ? x.atras ? 'sumó ' : 'lleva ' : ''}${vistas_(x.hoy)}${x.atras ? ' ayer' : solo ? ' hoy' : ''}${vieja ? `, hasta ${hora_dicha(x)}` : ''}${gente}.`;
+  if (x.vistas != null) return `${de}${solo ? 'lleva ' : ''}${vistas_(x.vistas)} en los últimos treinta días.`;
+  return `${x.falta === 'permiso' ? `A ${NOMBRE[r]} le falta un permiso para darme sus números.` : `${NOMBRE[r]} todavía no me da las vistas${x.lento ? '' : ' de hoy'}${solo ? ` de ${NOMBRE[c]}` : ''}.`}${x.seguidores == null ? '' : ` ${solo ? 'Tiene' : 'Ahí tiene'} ${gente_(x.seguidores, r)}${x.ganados > 0 ? `, ${letras(x.ganados)} más hoy` : ''}.`}`;
 }
-/* los dos números grandes de Inicio, también en voz alta: de dónde salen */
-function dice_todo(que) {
-  const { facebook: f, tiktok: t } = D.redes, x = D.todo, { vieja, van, faltan } = de_la_suma(), partes = van.map(r => `${letras(D.redes[r].vistas_hoy, 'f')} en ${NOMBRE[r]}`), junta = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
-  // cada red atrasada dice de qué hora es la suya; si son YouTube y Facebook a la vez, se dice una sola vez, al empezar
-  const atrasadas = van.filter(r => pasada(D.redes[r]) && !(vieja && r !== 'tiktok')).map(r => ` Las de ${NOMBRE[r]} son de ${L.horaDicha(D.redes[r].hora, Date.now())}.`).join('');
-  if (que === 'vistas') return x.vistas_hoy == null ? 'Todavía no tengo las vistas de hoy.' : `${vieja ? `Esto es de ${L.horaDicha(vieja.hora, Date.now())}. ` : ''}Hoy van ${vistas_(x.vistas_hoy)}${partes.length > 1 ? `: ${junta(partes)}` : van.length ? ` en ${NOMBRE[van[0]]}` : ''}.${van.length ? faltan.map(r => ` ${NOMBRE[r]} todavía no me da las suyas.`).join('') : ''}${t.vistas_hoy != null && t.atras ? ' TikTok todavía no cuenta las de hoy.' : ''}${atrasadas}`;
-  return `${x.gente == null ? 'Todavía no sé cuántos suscriptores tienes' : `Tienes ${gente_(x.gente, 'youtube')} en YouTube${x.ganados_hoy > 0 ? `, ${letras(x.ganados_hoy)} más hoy` : ''}`}.${f.seguidores == null ? '' : ` En Facebook, ${gente_(f.seguidores, 'facebook')}.`}`;
+const sabe_algo = z => z.hoy != null || z.vistas != null || z.seguidores != null || z.falta === 'permiso';
+/* la página de un canal, contada. Es lo mismo que se lee con el librito: solo cambia que ahí los números van en cifras */
+function dice_canal(c) {
+  const x = D.canal[c], m = x.mejor, p = x.proximo, punto = s => s.replace(/[.\s]+$/, '') + (/[?!]$/.test(s) ? '' : '.');
+  return [app.dataset.estado === 'sin' && 'No tienes internet: esto es lo último que supe.', x.hoy == null ? `${NOMBRE[c]} todavía no tiene contadas las vistas de hoy.` : `${NOMBRE[c]} lleva ${vistas_(x.hoy)} hoy.`, ...REDES.filter(r => x.hoy != null || sabe_algo(x.redes[r])).map(r => dice_red(c, r)),
+    m && `Su video con más vistas: ${punto(m.titulo)} Van ${vistas_(m.vistas)} en ${NOMBRE[m.red]}.`, p && `El próximo sale ${sale_(p)}${p.titulo ? `: ${punto(p.titulo)}` : '.'}`].filter(Boolean).join(' ');
 }
+/* y de un vistazo, para leer en Inicio: una línea por canal */
+const dice_linea = c => { const x = D.canal[c], y = x.redes.youtube; return `${NOMBRE[c]}: ${x.hoy == null ? 'todavía sin las vistas de hoy' : `${vistas_(x.hoy)} hoy`}${y.seguidores == null ? '' : ` y ${gente_(y.seguidores, 'youtube')}${y.ganados > 0 ? `, ${letras(y.ganados)} más hoy` : ''}`}.`; };
 
 /* ═════════ el estado de Inicio: una sola cosa a la vez, la más importante ═════════ */
 const PAGUE = p => `<button class="pildora fuerte" style="--sobre:${tarde(p) ? '#fff' : 'var(--cafe)'}" data-haz="pague" data-pago="${seguro(clavePago(p))}">Ya pagué</button>`;
@@ -339,7 +347,6 @@ function heroe() {
 
 /* ═════════ las páginas ═════════ */
 const mas = g => g > 0 ? `<span class="mas">+${num(g)}</span>` : g < 0 ? `<span class="mas menos">−${num(-g)}</span>` : '';
-const flecha = (a, b) => a == null || b == null || a <= b ? '' : `<span class="mas">${ico('sube')}</span>`;      // hoy va a medias: nunca se dice que va peor
 const letraTitulo = t => `font-size:${Math.min(3.6, 39 / Math.max(1, t.length) / .55).toFixed(2)}rem`;
 const hueso = (n, ancho) => n == null && carga() ? `<span class="hueso" style="width:${ancho}rem;height:.740em"></span>` : num(n);      // el número que viene en camino respira
 /* el título en pocas palabras (veinte por página, contándolo todo): mejor una frase entera, y nunca acabado en «que», «de» o «la». Completo se oye al tocarlo */
@@ -352,26 +359,25 @@ function que_quepa(x, t, n = 99) { x.textContent = recorta(t, n); for (n = Math.
 /* cómo se llama cada día. «hace»: cuántos días atrás */
 const CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], enLima = hace => new Date(Date.now() - 5 * L.HORA - hace * L.DIA), LARGO = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const nombre_dia = (hace, x) => hace + x.atras < 2 ? ['Hoy', 'Ayer'][hace + x.atras] : (d => `${LARGO[d.getUTCDay()]} ${d.getUTCDate()}`)(enLima(hace + x.atras));
-const rotulo_dia = (hace, x, duo) => { const n = hace + x.atras, d = CORTO[enLima(n).getUTCDay()]; return n > 1 && !duo ? `<small data-l="${d[0]}"></small>` : `<small>${['Hoy', 'Ayer'][n] || d}</small>`; };
-/* los últimos días, siete como mucho. La de hoy es un vaso que se va llenando hasta lo de ayer: así se ve que el día no acabó. Con dos, van echadas y con su número */
-function barras(x) {
-  const siete = x.dias.slice(-7), pri = siete.findIndex(d => d != null), n = pri < 0 ? 0 : 7 - pri, duo = n === 2, top = Math.max(1, ...nada(siete)), largo = Math.max(1, ...nada(siete).map(d => num(d).length));
+const rotulo_dia = (hace, x) => { const n = hace + x.atras, d = CORTO[enLima(n).getUTCDay()]; return n > 1 ? `<small data-l="${d[0]}"></small>` : `<small>${['Hoy', 'Ayer'][n] || d}</small>`; };
+/* los últimos días de un canal, siete como mucho: cada barra lleva sus redes una sobre otra, cada una de su color */
+function barras(c) {
+  const siete = D.canal[c].dias.slice(-7), pri = siete.findIndex(d => d && d.suma > 0), n = pri < 0 ? 0 : 7 - pri, top = Math.max(1, ...siete.map(d => d ? d.suma : 0));
   if (n < 2) return '';      // un solo día ya lo dice el círculo
-  return `<div class="dias ${duo ? 'duo' : ''}" style="--n:${n};--l:${largo}">${siete.map((d, i) => { if (i < pri) return ''; const hace = 6 - i, vaso = !duo && !hace && !x.atras && siete[5] > (d || 0) ? `<u style="--v:${(siete[5] / top).toFixed(4)};--f:${((d || 0) / siete[5]).toFixed(4)}"></u>` : '';
-    return `<button data-dia="${hace}" class="${hace ? hace === 1 ? 'ayer' : '' : 'hoy'} ${d == null ? 'hueco' : ''}" style="--v:${(Math.max(0, d || 0) / top).toFixed(4)};--i:${i - pri}" aria-label="${nombre_dia(hace, x)}: ${d == null ? 'no se sabe' : num(d) + ' vistas'}">${duo ? `${rotulo_dia(hace, x, 1)}<i></i>${d == null ? '' : `<b>${num(d)}</b>`}` : `<span>${vaso}<i></i></span>${rotulo_dia(hace, x)}`}</button>`; }).join('')}</div>`;
+  return `<div class="dias" style="--n:${n}">${siete.map((d, i) => { if (i < pri) return ''; const hace = 6 - i;
+    return `<button data-dia="${hace}" class="${hace ? hace === 1 ? 'ayer' : '' : 'hoy'} ${d ? '' : 'hueco'}" style="--v:${d ? (d.suma / top).toFixed(4) : 0};--i:${i - pri}" aria-label="${nombre_dia(hace, { atras: 0 })}: ${d ? num(d.suma) + ' vistas' : 'no se sabe'}"><span><i>${d ? REDES.filter(r => d[r] > 0).map(r => `<s style="--c:${COLOR[r]};flex-grow:${d[r]}"></s>`).join('') : ''}</i></span>${rotulo_dia(hace, { atras: 0 })}</button>`; }).join('')}</div>`;
 }
 const PAGINA = {
   inicio() {
-    const h = heroe(), t = D.todo, pr = D.proximos[0];
-    // lo que no se sabe no ocupa sitio
-    const dos = [['vistas', t.vistas_hoy, rotulo_suma(), flecha(t.vistas_hoy, t.ayer), 11], ['gente', t.gente, 'suscriptores', mas(t.ganados_hoy), 8.5]].filter(x => x[1] != null || carga());
-    const gana = Math.abs(t.ganados_hoy || 0), largo = dos.some(x => num(x[1]).length > 5) || gana > 99 || gana > 0 && t.gente > 999, letra = largo ? Math.min(...dos.map(x => parseFloat(talla(num(x[1]), 5.8, 15.5)))) : 5.8, corren = carga() || D.meta.canales.some(c => c.subs != null);
+    const h = heroe(), pr = D.proximos[0];
+    // las vistas de hoy de cada canal, sin sumarlas: lo que no se sabe no ocupa sitio. Se toca y lleva a su página
+    const tres = CAN.filter(c => D.canal[c].hoy != null || carga()), corren = carga() || D.meta.canales.some(c => c.subs != null), letra = Math.min(...tres.map(c => parseFloat(talla(num(D.canal[c].hoy), 3.9, 10.4))), 3.9);
     const cabe_ = Math.max(...D.meta.canales.map(c => c.subs == null ? 0 : num(c.subs).length));      // la misma pista para los tres: si no, el de número más largo se vería más atrás
-    const carriles = D.meta.canales.map(c => `<button class="carril" style="--v:${entre((c.subs || 0) / D.meta.pide, 0, 1)};--l:${cabe_}" data-dice="${c.subs == null ? 'Todavía no tengo los números de tus canales.' : `${C[c.canal].nombre} tiene ${gente_(c.subs, 'youtube')}. La ${c.subs < 500 ? 'primera meta' : 'meta'} es ${letras(c.subs < 500 ? 500 : D.meta.pide)}.`}"><span class="hecho"></span><span class="corre">${cara(c.canal)}${c.subs == null ? '' : `<b>${num(c.subs)}</b>`}</span></button>`).join('');
+    const carriles = D.meta.canales.map(c => `<button class="carril" style="--v:${entre((c.subs || 0) / D.meta.pide, 0, 1)};--l:${cabe_}" data-dice="${c.subs == null ? 'Todavía no tengo los números de tus canales.' : `${C[c.canal].nombre} tiene ${gente_(c.subs, 'youtube')}. La ${c.subs < 500 ? 'primera meta' : 'meta'} es ${letras(c.subs < 500 ? 500 : D.meta.pide)}.`}"><span class="hecho"></span><span class="corre">${cara(c.canal)}${c.subs == null ? '' : `<b>${num(c.subs)}${(g => g > 0 ? `<em>+${num(g)}</em>` : '')(D.canal[c.canal].redes.youtube.ganados)}</b>`}</span></button>`).join('');
     // los de hoy, siempre a la vista: los que ya salieron con su visto y los que faltan, apagados
     const salio = D.salio.slice(-3), siguen = pr && pr.dia === 'Hoy' ? D.proximos.slice(1).filter(x => x.dia === 'Hoy') : [], chicas = [...salio.map(x => cara(x.canal, `<span class="ya">${ico('check')}</span>`)), ...siguen.map(x => cara(x.canal, '', 'falta'))].slice(-3), dice = pr ? pr.cuando : salio.length || v.proximo.frase === 'Sin video' ? 'Sin video' : '';
     return `<div class="alto ${h.pide ? 'pide' : ''}" style="--c:${h.c}"><h1 class="titulo" style="${letraTitulo(h.titulo)}">${h.titulo}</h1><div class="acciones">${h.pide || ''}</div></div>
-    ${dos.length ? `<div class="numeros ${dos.length < 2 ? 'uno' : ''}">${dos.map(([k, n, que, punta, ancho]) => `<button class="numero" data-cuenta="${k}"><span class="cifra" style="font-size:${letra}rem">${hueso(n, ancho)}${largo ? '' : punta}</span><span class="que">${largo ? punta : ''}${que}</span></button>`).join('')}</div>` : ''}
+    ${tres.length ? `<div class="numeros" style="--n:${tres.length}"><p>${rotulo_inicio()}</p>${tres.map(c => `<button class="numero" data-ir="${c}" style="--c:${COLOR[c]}"><span class="cifra" style="font-size:${letra}rem">${ico('ojo')}${hueso(D.canal[c].hoy, 6)}</span><span class="que">${NOMBRE[c]}</span></button>`).join('')}</div>` : ''}
     ${corren ? `<div class="tarjeta carrera"><div>${carriles}</div><div class="meta"><svg aria-hidden="true"><use href="#moneda"/></svg>${num(D.meta.pide)}</div></div>` : ''}
     ${dice || carga() ? `<button class="tarjeta fila ${chicas.length > 2 || dice.length > 12 ? 'muchos' : ''}" ${pr || salio.length ? `data-visor="${pr ? salio.length : 0}"` : ''}>${dice ? `${pr ? `<span class="mira">${cara(pr.canal)}</span>` : ''}<span class="cuando">${seguro(dice)}</span><span class="salio">${chicas.join('')}</span>` : '<span class="hueso"></span><span class="hueso"></span>'}</button>` : ''}`;
   },
@@ -380,18 +386,19 @@ const PAGINA = {
     return `<div class="debe ${ya ? 'pide' : ''}" ${tarde(p) && !pagado ? 'style="--c:var(--rojo)"' : ''}><span class="cifra">${plataVer(p.monto)}</span><span class="que">${pagado ? seguro(p.que) + ', pagado' : p.faltan < -1 ? '' : dia(p.dia)}</span><div class="acciones">${pagado ? '<button class="pildora" data-haz="deshacer">Deshacer</button>' : ya ? PAGUE(p) : ''}</div></div>
     ${q.slice(0, 2).map(x => `<button class="tarjeta cuenta" ${x.antes ? `data-marcado="${seguro(x.que)}"` : `data-dice="${seguro(dice_pago(x))}"`}>${disquito(x)}<div><h2>${seguro(x.que)}</h2><p>${dia(x.dia)}</p></div><b>${plataVer(x.monto)}</b></button>`).join('')}`;
   },
-  red(r) {
-    const x = D.redes[r], cifra = c => x.total != null ? c.vistas : c.hoy, dias = barras(x);
-    // sin el mejor video todavía, la corona es del canal que va primero; si tampoco se sabe, no hay recuadro
-    const g = x.canales.filter(c => cifra(c) > 0).sort((a, b) => cifra(b) - cifra(a))[0], m = x.mejor || g && { canal: g.canal, vistas: cifra(g) };
-    const nadie = x.canales.every(c => cifra(c) == null);          // tres guiones no dicen nada: mientras tanto, sus nombres
-    const dice = !m ? '' : m.titulo ? `El que mejor va. ${seguro(m.titulo)}${m.vistas == null ? '' : `. ${vistas_(m.vistas)}.`}` : `${C[m.canal].nombre} va primero, con ${vistas_(m.vistas)}${x.total != null ? ' en los últimos treinta días' : x.atras ? ' ayer' : ' hoy'}.`;
-    return `<div class="red ${dias ? '' : 'sobra'} ${x.seguidores == null ? 'sin-gente' : ''} ${m ? '' : 'sin-mejor'}"><div class="alto">${x.seguidores == null ? '' : `<div class="gente"><span class="cifra">${num(x.seguidores)}</span>${mas(x.ganados_hoy)}<span class="que">${x.seguidores === 1 ? GENTE[r].slice(0, -2) : GENTE[r]}</span></div>`}</div>
+  canal(c) {
+    const x = D.canal[c], y = x.redes.youtube, m = x.mejor, dias = barras(c), largas = REDES.some(r => num(x.redes[r].hoy ?? x.redes[r].vistas).length > 5);
+    return `<div class="red ${dias ? '' : 'sobra'} ${y.seguidores == null ? 'sin-gente' : ''} ${m ? '' : 'sin-mejor'}"><div class="alto">${y.seguidores == null ? '' : `<div class="gente"><span class="cifra">${num(y.seguidores)}</span>${mas(y.ganados)}<span class="que">${y.seguidores === 1 ? 'suscriptor' : 'suscriptores'}</span></div>`}</div>
     ${dias}
-    <div class="tarjeta caras ${x.canales.some(c => num(cifra(c)).length > 5) ? 'largas' : ''}">${x.canales.map(c => `<button data-canal="${c.canal}" data-dice="${dice_canal(c, r)}">${cara(c.canal)}${nadie ? `<b class="solo">${C[c.canal].nombre}</b>` : cifra(c) == null ? '' : `<b>${ico('ojo')}${num(cifra(c))}</b>`}</button>`).join('')}</div>
-    ${m ? `<button class="tarjeta fila" data-dice="${dice}"><span class="mira">${cara(m.canal)}<svg class="corona" aria-hidden="true"><use href="#corona"/></svg></span>${m.titulo ? `<span class="titulito" data-t="${seguro(m.titulo)}" data-n="${20 - 7 - rotulo_red(x).split(' ').length - (dias ? 2 : 0) - (x.seguidores == null ? 0 : 1) - (nadie && !x.lento ? 1 : 0)}"></span>` : `<span class="nombre">${C[m.canal].nombre}</span>`}${m.vistas == null ? '' : `<b>${ico('ojo')}${num(m.vistas)}</b>`}</button>` : ''}</div>`;
+    <div class="tarjeta caras ${largas ? 'largas' : ''}">${REDES.map(r => { const z = x.redes[r], n = z.hoy ?? z.vistas; return `<button data-red="${r}" aria-label="${NOMBRE[r]}">${emblema(r)}${n == null ? `<b class="solo">${NOMBRE[r]}</b>` : `<b>${ico('ojo')}${num(n)}</b>`}<small>${bajo_red(z, x)}</small></button>`; }).join('')}</div>
+    ${m ? `<button class="tarjeta fila" data-mejor><span class="mira">${emblema(m.red)}<svg class="corona" aria-hidden="true"><use href="#corona"/></svg></span><span class="titulito" data-t="${seguro(m.titulo)}" data-n="8"></span><b>${ico('ojo')}${num(m.vistas)}</b></button>` : ''}</div>`;
   },
 };
+/* cada red, con su color y su dibujo: se reconoce sin leer */
+const emblema = r => `<span class="ro emblema" data-de="${r}" style="--c:${COLOR[r]}"><svg class="g" viewBox="0 0 48 48" aria-hidden="true"><use href="#g-${r}"/></svg></span>`;
+/* debajo de cada red: su gente; TikTok no la da, así que dice de cuándo son sus números. Y la que lleva rato sin contestar, mientras la otra sí, también dice su hora: el círculo no la dice por ella */
+const bajo_red = (z, x) => z.hoy != null && !z.lento && pasada(z) && !de_cuando(x.redes) ? relojito(z) : z.seguidores != null ? `${ico('gente')}${num(z.seguidores)}${z.ganados > 0 ? `<em>+${num(z.ganados)}</em>` : ''}` : z.hoy == null ? z.vistas == null ? '' : 'en un mes' : z.atras ? 'ayer' : z.lento && z.hora ? relojito(z) : '';
+const relojito = z => ico('hora') + a_las(z).replace(/^a las? /, '');      // con el dibujo de un reloj sobran las palabras
 /* el aro se va llenando mientras se acerca el día: vacío a un mes, lleno el mismo día */
 const PLAZO = (n, r = 48) => `<svg class="plazo" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="${r}"/><circle cx="50" cy="50" r="${r}" pathLength="100" stroke-dasharray="${entre(100 - n / .3, 3, 100).toFixed(1)} 200"/></svg>`;
 const disquito = (x, t = '') => { const [n, q] = t && t < 6 && x.faltan === 1 ? ['1', 'día'] : plazo(x.faltan); return `<span class="ro disquito ${x.antes ? 'hecho' : tarde(x) ? 'tarde' : x.faltan <= URGE ? 'ya-toca' : ''}" ${t && `style="--t:${t}rem"`}>${x.antes ? ico('check') : `${x.faltan > URGE ? PLAZO(x.faltan) : ''}<b style="font-size:calc(var(--t)*${(parseFloat(talla(n, .37, .78))).toFixed(3)})">${n}</b>${q ? `<span>${q.split(' ')[0]}</span>` : ''}`}</span>`; };
@@ -402,48 +409,42 @@ const callado = () => v.color === 'mute' && v.frase !== 'Sin noticias';
 const pasada = x => !!x.hora && (callado() && !carga() || Date.now() - Date.parse(x.hora) > VIEJO), VIEJO = 20 * L.MIN;
 /* a las nueve de la noche, «a las 9:05» parecía de hace un rato y era de la mañana: si es de la otra mitad del día, lo dice */
 const manana_ = ms => new Date(ms - 5 * L.HORA).getUTCHours() < 12, a_las = x => { const ms = Date.parse(x.hora); return `a las ${horaDe(ms)}${manana_(ms) === manana_(Date.now()) ? '' : manana_(ms) ? ' am' : ' pm'}`.replace('a las 1:', 'a la 1:'); };
-const rotulo_red = x => x.total != null ? 'vistas en un mes' : x.atras ? 'vistas ayer' : !pasada(x) ? 'vistas hoy' : leyendo && !x.lento ? 'actualizando' : a_las(x);
-/* Lo que se suma en Inicio. «van»: las que contaron hoy; «faltan»: de YouTube y Facebook, la que no se sabe; «vieja»: la más atrasada de esas dos, solo si las dos lo están: con una al día, la suma no es de esa hora.
-   TikTok no entra en eso, porque sus números siempre llegan después: lo dice su página, y la voz */
-function de_la_suma() {
-  const yf = ['youtube', 'facebook'], hay = yf.filter(r => D.redes[r].vistas_hoy != null), viejas = hay.filter(r => pasada(D.redes[r]));
-  return { van: REDES.filter(r => cuenta_hoy(D.redes[r])), faltan: yf.filter(r => !hay.includes(r)), viejas, vieja: viejas.length && viejas.length === hay.length ? viejas.map(r => D.redes[r]).sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))[0] : null };
-}
-function rotulo_suma() {
-  const { van, faltan, viejas, vieja } = de_la_suma();
-  return !van.length ? 'vistas hoy' : viejas.length && leyendo ? 'actualizando' : faltan.length ? van.length > 1 ? `hoy, sin ${NOMBRE[faltan[0]]}` : `en ${NOMBRE[van[0]]} hoy` : vieja ? `vistas ${a_las(vieja)}` : viejas.length ? 'vistas hoy, o más' : 'vistas hoy';
-}
-const sabe = r => !!D.redes[r] && (D.redes[r].total != null || D.redes[r].vistas_hoy != null), dormida = que => ({ hueca: 1, k: 'red', h: `<small>${que}</small>${carga() ? '<b class="hueso"></b>' : DUERME}` });
-function celda_red(r) {
-  const x = D.redes[r]; if (!sabe(r)) return { ...dormida(NOMBRE[r]), c: COLOR[r] };
-  return { c: COLOR[r], k: 'red', h: redonda(NOMBRE[r], num(x.total ?? x.vistas_hoy), rotulo_red(x)) };
+/* De cuándo son esas vistas: «actualizando», «a las 8:34» o nada, si son de ahora. Manda lo de YouTube y Facebook: los números de TikTok siempre llegan después, y su hora va debajo de ellos */
+function de_cuando(redes) { const yf = ['youtube', 'facebook'].map(r => redes[r]).filter(z => (z.hoy ?? z.vistas_hoy) != null), viejas = yf.filter(pasada); return viejas.length && leyendo ? 'actualizando' : viejas.length && viejas.length === yf.length ? a_las(viejas.sort((a, b) => Date.parse(a.hora) - Date.parse(b.hora))[0]) : ''; }
+/* si hoy falta YouTube o Facebook, también se dice: eso no es todo lo del canal */
+const sin_red = redes => ['youtube', 'facebook'].filter(r => (redes[r].hoy ?? redes[r].vistas_hoy) == null).map(r => NOMBRE[r]), solo_ = l => l.length ? `sin ${l.join(' ni ')}` : '';
+const rotulo_canal = c => de_cuando(D.canal[c].redes) || (l => l.length > 1 ? 'hoy en TikTok' : solo_(l))(sin_red(D.canal[c].redes)) || 'vistas hoy', rotulo_inicio = () => { const t = de_cuando(D.redes), l = solo_(sin_red(D.redes)); return t === 'actualizando' ? t : `vistas ${t || 'de hoy'}${l && ', ' + l}`; };
+const sabe = c => !!D.canal[c] && D.canal[c].hoy != null, dormida = que => ({ hueca: 1, k: 'red', h: `<small>${que}</small>${carga() ? '<b class="hueso"></b>' : DUERME}` });
+function celda_canal(c) {
+  if (!sabe(c)) return { ...dormida(NOMBRE[c]), c: COLOR[c] }; const t = rotulo_canal(c), n = num(D.canal[c].hoy);
+  return { c: COLOR[c], k: 'red suyo', h: `<img class="retrato" src="${C[c].cara}" alt=""><b style="font-size:${talla(n, 6.4, 16)}">${n}</b><small ${t.length > 11 ? 'class="ancha"' : ''}>${t}</small>` };
 }
 function celda_pagos() {
   const p = D.pagos[0], ya = tocaPagar(); if (pagado) return { c: 'var(--verde)', h: VISTO }; if (!p) return { ...dormida(NOMBRE.pagos), c: COLOR.pagos };
   return { hueca: !ya, aro: ya ? '' : PLAZO(p.faltan, 48.95), c: tarde(p) ? 'var(--rojo)' : COLOR.pagos, tinta: ya && (tarde(p) ? '#fff' : 'var(--cafe)'), k: 'red', h: redonda(p.que, ...plazo(p.faltan)) };
 }
-const celdas = () => { const h = heroe(); return [celda_pagos(), { ...h, h: h.icono }, ...REDES.map(celda_red)]; };
+const celdas = () => { const h = heroe(); return [celda_pagos(), { ...h, h: h.icono }, ...CAN.map(celda_canal)]; };
 
 let trazado = '';
 function arma() {
   const h = heroe(), cc = celdas(), ya = tocaPagar(), traza = `${pagado ? 1 : 0}${h.k}${v.color}`;
   $('#luces').innerHTML = cc.map(x => `<div class="luz" style="--c:${x.c}"></div>`).join('');
   disco.innerHTML = '<span class="cuerpo"><span class="lente">' + cc.map(x => `<span class="capa ${x.hueca ? 'hueca' : ''}" style="--c:${x.c}">${x.aro || ''}</span>`).join('') + cc.map(x => `<span class="celda ${x.k || ''} ${x.hueca ? 'hueca' : ''}" style="color:${x.tinta || ''}">${x.h}</span>`).join('') + '</span>' + ARO + '</span>'
-    + REDES.map((r, i) => { const x = D.redes[r]; return x.ayer == null || !(x.vistas_hoy > x.ayer) ? '' : `<span class="chapa va sube" data-i="${i + 2}">${ico('sube')}</span>`; }).join('')
+    + `<span class="chapa leer" role="button" aria-label="Leer">${ico('libro')}</span>`      // lo mismo que se oye, para leerlo: en el bus no puede ponerse a escuchar (2-01-2027)
     + `<span class="chapa oir">${ico('oir', 'p1')}${ico('pausa', 'p2')}${ico('otra', 'p3')}</span>`;
   disco.classList.toggle('estrena', traza !== trazado); trazado = traza;      // el visto se dibuja cuando cambia, no cada vez que llega un número
   $$('.pag').forEach(x => x.remove());
-  hoja.insertAdjacentHTML('beforeend', PAG.map((p, i) => `<section class="pag" id="p-${p}" aria-label="${NOMBRE[p]}" style="--c:${COLOR[p] || h.c};grid-column:${i + 1}">${PAGINA[p] ? PAGINA[p]() : PAGINA.red(p)}</section>`).join(''));
+  hoja.insertAdjacentHTML('beforeend', PAG.map((p, i) => `<section class="pag" id="p-${p}" aria-label="${NOMBRE[p]}" style="--c:${COLOR[p] || h.c};grid-column:${i + 1}">${PAGINA[p] ? PAGINA[p]() : PAGINA.canal(p)}</section>`).join(''));
   tira.innerHTML = '<span class="marca" aria-hidden="true">' + PAG.map(p => `<i style="--c:${COLOR[p] || 'var(--boton)'}"></i>`).join('') + '</span>' + PAG.map(p => `<button data-ir="${p}" class="${p === 'pagos' && ya ? tarde(D.pagos[0]) ? 'aviso malo' : 'aviso' : p === 'inicio' && v.color === 'bad' ? 'aviso malo' : ''}" style="--sobre:${p === 'pagos' ? 'var(--cafe)' : p === 'inicio' ? 'var(--tinta)' : '#fff'}">${NOMBRE[p]}</button>`).join('');
   disco.classList.toggle('llama', !!h.llama);
 }
 
 /* ═════════ el dedo manda: círculo, luz, nombre y color van pegados a él ═════════ */
 let ancho = 1, hoy = 1, cajas = [], pz = {};
-const esc = [1, 1, 1, 1, 1], oye = [1, 1, 1, 1, 1], flechas = [1];      // tamaño del círculo y si tiene algo que contar, página por página
+const esc = [1, 1, 1, 1, 1], oye = [1, 1, 1, 1, 1];      // tamaño del círculo y si tiene algo que contar, página por página
 function mide() {
   ancho = hoja.clientWidth;
-  pz = { luz: $$('.luz'), capa: $$('.capa'), celda: $$('.celda'), va: $$('.chapa.va'), rot: $$('#tira button'), tinte: $$('.marca i'), marca: $('.marca'), pag: $$('.pag'), oir: $('.chapa.oir'), cuerpo: $('.cuerpo') };
+  pz = { luz: $$('.luz'), capa: $$('.capa'), celda: $$('.celda'), rot: $$('#tira button'), tinte: $$('.marca i'), marca: $('.marca'), pag: $$('.pag'), oir: $('.chapa.oir'), leer: $('.chapa.leer'), cuerpo: $('.cuerpo') };
   cajas = pz.rot.map(b => [b.offsetLeft, b.offsetWidth]);
   hoja.scrollLeft = hoy * ancho; dedo();
 }
@@ -458,10 +459,9 @@ function dedo() {
     pz.rot[i].style.setProperty('--a', entre(1 - d(i), 0, 1).toFixed(3));
     if (d(i) < .6 && !pz.pag[i].classList.contains('vista')) { pz.pag[i].classList.add('vista'); if (!vistas_ya.has(i)) { vistas_ya.add(i); pz.pag[i].classList.add('nueva'); } };
   }
-  let h2 = 0; for (const e of pz.va) { const o = entre(1 - d(+e.dataset.i) * 2.4, 0, 1) * flechas[0], k = .4 + o * .6; ve(e, o); e.style.transform = `scale(${k})`; if (o) h2 = Math.max(h2, k * Math.min(1, o * 3)); }
   const s = mezcla(esc[a], esc[a + 1], f), h1 = mezcla(1, .84 / s, entre((1 - s) / .3, 0, 1)) * mezcla(oye[a], oye[a + 1], f);
   disco.style.transform = `scale(${(s * (1 - .05 * Math.sin(Math.PI * f))).toFixed(4)})`;
-  pz.oir.style.scale = Math.max(.001, h1).toFixed(3); pz.cuerpo.style.setProperty('--h1', h1.toFixed(3)); pz.cuerpo.style.setProperty('--h2', h2.toFixed(3));
+  pz.oir.style.scale = pz.leer.style.scale = Math.max(.001, h1).toFixed(3); pz.cuerpo.style.setProperty('--h1', h1.toFixed(3)); pz.cuerpo.style.setProperty('--h2', h1.toFixed(3));
   pz.marca.style.transform = `translateX(${mezcla(cajas[a][0], cajas[a + 1][0], f)}px)`; pz.marca.style.width = mezcla(cajas[a][1], cajas[a + 1][1], f) + 'px';
 }
 function ir(p) { const i = PAG.indexOf(p); if (i < 0) return; quiere = i; moviendo = true; clearTimeout(reposo); reposo = setTimeout(para, 400); hoja.scrollTo({ left: i * ancho, behavior: quieto ? 'instant' : 'smooth' }); }
@@ -482,7 +482,7 @@ function llega() { const i = Math.round(hoja.scrollLeft / ancho); if (i === hoy 
 addEventListener('resize', () => { if (D) mide(); });
 function marca_pagina() { app.dataset.pag = PAG[hoy]; pz.rot.forEach((b, k) => k === hoy ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); pz.pag.forEach((x, k) => { x.inert = k !== hoy; }); nombra(); }
 /* para quien usa la voz del teléfono: el círculo dice lo que enseña, y lo de atrás no se lee con algo encima */
-function nombra() { disco.setAttribute('aria-label', `${hoy === 1 ? heroe().titulo.replace(/&\w+;/g, ' ') : [...pz.celda[hoy].children].map(x => x.textContent.trim()).filter(Boolean).join(' ') || NOMBRE[PAG[hoy]]}. ${disco.classList.contains('habla') ? 'Callar' : 'Escuchar'}`); }
+function nombra() { disco.setAttribute('aria-label', `${hoy === 1 ? heroe().titulo.replace(/&\w+;/g, ' ') : `${NOMBRE[PAG[hoy]]}: ${[...pz.celda[hoy].children].map(x => x.textContent.trim()).filter(Boolean).join(' ')}`}. ${disco.classList.contains('habla') ? 'Callar' : 'Escuchar'}`); }
 new MutationObserver(() => { hoja.inert = !!(app.dataset.charla || app.dataset.visor); }).observe(app, { attributes: true, attributeFilter: ['data-charla', 'data-visor'] });
 document.addEventListener('touchstart', () => {}, { passive: true });   // sin esto Safari no enciende :active
 /* con ratón también se arrastra, y con las flechas del teclado se pasa de página */
@@ -498,12 +498,18 @@ function resorte(x, a, paso, rig = 260, fre = 27) { if (quieto) return paso(a); 
 
 /* ═════════ el círculo grande es la pantalla de la calculadora: lo que tocas abajo sale arriba ═════════ */
 let volver;
-function ensena(i, arriba, n, abajo) { const z = pz.celda[i]; crece(flechas, 0, 0); z.innerHTML = redonda(arriba, n, abajo); z.dataset.otro = 1; clearTimeout(volver); volver = setTimeout(repon, 4200); if (!quieto) $('b', z).animate([{ opacity: 0, transform: 'translateY(.18em) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.2,.4,1)' }); }
-function repon() { clearTimeout(volver); crece(flechas, 0, 1); $$('.dias .toca').forEach(x => x.classList.remove('toca')); const cc = celdas(); pz.celda?.forEach((z, i) => { if (z.dataset.otro && D) { delete z.dataset.otro; z.innerHTML = cc[i].h; } }); setTimeout(pinta, 0); }
+function ensena(i, arriba, n, abajo) { const z = pz.celda[i]; z.innerHTML = redonda(arriba, n, abajo); z.dataset.otro = 1; clearTimeout(volver); volver = setTimeout(repon, 4200); if (!quieto) $('b', z).animate([{ opacity: 0, transform: 'translateY(.18em) scale(.94)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,1.2,.4,1)' }); }
+function repon() { clearTimeout(volver); $$('.dias .toca').forEach(x => x.classList.remove('toca')); const cc = celdas(); pz.celda?.forEach((z, i) => { if (z.dataset.otro && D) { delete z.dataset.otro; z.innerHTML = cc[i].h; } }); setTimeout(pinta, 0); }
 function toca_dia(b) {
-  const r = PAG[hoy], x = D.redes[r], hace = +b.dataset.dia, ya = b.classList.contains('toca'), suena = disco.classList.contains('habla'); calla(); repon(); if (ya || !hace && suena) return;
-  if (!hace) return cuenta(disco, dice_red(r));                  // el de hoy ya está en el círculo: se cuenta
-  b.classList.add('toca'); ensena(hoy, nombre_dia(hace, x), num(x.dias[x.dias.length - 1 - hace]), 'vistas');
+  const c = PAG[hoy], hace = +b.dataset.dia, d = D.canal[c].dias[13 - hace], ya = b.classList.contains('toca'), suena = disco.classList.contains('habla'); calla(); repon(); if (ya || !hace && suena) return;
+  if (!hace) return cuenta(disco, dice_canal(c));                // el de hoy ya está en el círculo: se cuenta
+  const hay = d ? REDES.filter(r => d[r] != null) : [], falta = REDES.filter(r => !hay.includes(r));      // de ese día falta una red: se dice, para que la cuenta le dé
+  b.classList.add('toca'); ensena(hoy, nombre_dia(hace, { atras: 0 }), num(d ? d.suma : null), hay.length === 2 ? `sin ${NOMBRE[falta[0]]}` : hay.length === 1 ? `en ${NOMBRE[hay[0]]}` : 'vistas');
+}
+/* una red de este canal: se oye, y arriba salen sus vistas */
+function toca_red(b) {
+  const c = PAG[hoy], r = b.dataset.red, z = D.canal[c].redes[r], ya = $('.ro', b).classList.contains('habla'); if (ya) return calla(); repon(); cuenta($('.ro', b), dice_red(c, r, 1));
+  if (z.seguidores != null) ensena(hoy, NOMBRE[r], num(z.seguidores), z.seguidores === 1 ? GENTE[r].slice(0, -2) : GENTE[r]);
 }
 
 /* ═════════ pintar: solo se rehace si algo cambió, y nunca debajo del dedo ni mientras habla ═════════ */
@@ -532,7 +538,7 @@ function pinta() {
   }
   if (pagado && Date.now() > pagado.hasta) pagado = null;
   D = datos(); app.dataset.estado = v.dibujo === 'espera' && v.color === 'mute' ? 'carga' : v.frase === 'Sin internet' && v.color === 'mute' ? 'sin' : 'ok'; app.toggleAttribute('data-pago', manda_pago() || !!pagado);
-  const f = JSON.stringify([D, v, !!pagado, REDES.map(r => rotulo_red(D.redes[r])), rotulo_suma()]);      // los rótulos cambian con la hora aunque los números sean los mismos
+  const f = JSON.stringify([D, v, !!pagado, CAN.map(c => [rotulo_canal(c), rotulo_inicio(), REDES.map(r => bajo_red(D.canal[c].redes[r], D.canal[c]))])]);      // los rótulos cambian con la hora aunque los números sean los mismos
   if (f !== firma && !ocupada()) { firma = f; arma_todo(); }
   turnos(); const n = !app.dataset.charla && !!sinLeer().length, h = $('.hablame'); if (h.classList.contains('nuevo') !== n) { h.classList.toggle('nuevo', n); h.innerHTML = n ? ico('oir') + 'Te contesté' : ico('mic') + 'Háblame'; }
 }
@@ -581,6 +587,17 @@ function cuenta(ro, texto, luego, frase) {
   const va = $('.aro .va', ro), marca_ = si => { ro.classList.toggle('habla', si); if (ro === disco) app.toggleAttribute('data-suena', si); nombra(); }; marca_(true);
   decir(texto, { frase, avance: x => va.setAttribute('stroke-dasharray', `${(x * 100).toFixed(2)} 200`), fin: bien => { marca_(false); if (ro !== disco) repon(); luego?.(bien); } });
 }
+/* lo que cuenta la página donde está: igual para oírlo que para leerlo */
+function que_cuenta() {
+  const p = PAG[hoy]; if (p === 'inicio') return heroe().oir; if (C[p]) return dice_canal(p);
+  return pagado ? `${pagado.que}: pagado.` : D.pagos[0] ? (tarde(D.pagos[0]) ? '¿Ya pagaste? ' : 'Lo próximo es ') + dice_pago(D.pagos[0]) + (escrito ? D.pagos.slice(1).map(x => ' ' + dice_pago(x)).join('') : '') : 'Todavía no tengo tus pagos.';
+}
+/* el librito: lo mismo, escrito, con una frase por renglón. En Inicio, además, cómo va cada canal. Leer una idea vale igual que oírla */
+function abre_leer() {
+  const t = por_escrito(que_cuenta), l = [...t.split(/(?<=[.?!])\s+(?=[\p{Lu}\d¿¡«])/u).filter(Boolean), ...(hoy === 1 && v.color !== 'idea' ? CAN.filter(c => D.canal[c].hoy != null || D.canal[c].redes.youtube.seguidores != null).map(c => por_escrito(() => dice_linea(c))) : [])]; if (!l.length) return;
+  calla(); repon(); I('leer').innerHTML = l.map(x => `<p>${seguro(x)}</p>`).join(''); I('leer').scrollTop = 0; I('leer').hidden = I('velo').hidden = false;
+  if (hoy === 1 && v.propuesta && !manda_pago()) { oida = v.propuesta; deEso(oida); pinta(); }
+}
 function escucha() { const id = manda_pago() ? null : v.propuesta, h = heroe(); cuenta(disco, h.oir, bien => { if (bien && id) { oida = id; deEso(id); recien = Date.now(); } }, v.frase); }
 let recien = 0;
 
@@ -590,23 +607,23 @@ app.addEventListener('click', e => {
   if (e.timeStamp - tapa < 60) return;                           // venía de arrastrar, no de tocar
   dedos = 0; const g = golpe; if (e.isTrusted) golpe = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   if (e.isTrusted && golpe.t - g.t < 400 && Math.hypot(golpe.x - g.x, golpe.y - g.y) < 16) return;      // el segundo golpe de un toque doble no cuenta: debajo del dedo ya hay otro botón
-  if (e.target.closest('.titulo')) { const h = heroe(); if (!h.oir) return; I('leer').textContent = h.oir; I('leer').scrollTop = 0; I('leer').hidden = I('velo').hidden = false; if (v.propuesta && !manda_pago()) { oida = v.propuesta; deEso(oida); pinta(); } return; }
-  if (e.target === I('velo') || e.target === I('leer') && !String(getSelection())) { I('leer').hidden = I('velo').hidden = true; return; }      // se cierra tocándola en cualquier parte
+  if (e.target.closest('.titulo')) return heroe().oir ? abre_leer() : undefined;
+  if (e.target === I('velo') || e.target.closest('#leer') && !String(getSelection())) { I('leer').hidden = I('velo').hidden = true; return; }      // se cierra tocándola en cualquier parte
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if (b.id === 'p-disco') return hablando ? calla() : (decir(v.oir, { frase: v.frase }), pinta());
   if (b.closest('#puerta')) return;
   if (b === disco) {
-    if (D) llega(); if (hoy === 1) return app.dataset.estado === 'sin' && !('pago' in app.dataset) ? reintenta() : escucha();
-    return cuenta(disco, hoy ? dice_red(PAG[hoy]) : pagado ? `${pagado.que}: pagado.` : D.pagos[0] ? (tarde(D.pagos[0]) ? '¿Ya pagaste? ' : 'Lo próximo es ') + dice_pago(D.pagos[0]) : 'Todavía no tengo tus pagos.');
+    if (D) llega(); if (e.target.closest('.leer')) return abre_leer(); if (hoy === 1) return app.dataset.estado === 'sin' && !('pago' in app.dataset) ? reintenta() : escucha();
+    return cuenta(disco, que_cuenta());
   }
   if (s.ir) return s.ir === PAG[hoy] && !moviendo ? disco.click() : ir(s.ir);      // el de la página donde ya está cuenta lo mismo que el círculo: se oye sin estirar el dedo
   if (s.boton) return hace(v[s.boton]);
   if (s.haz) return HAZ[s.haz]?.(b);
-  if (s.cuenta) return cuenta(disco, dice_todo(s.cuenta));
   if (s.marcado) { const x = D.pagos.find(p => p.que === s.marcado); if (x && x.antes) { calla(); repon(); ensena_pagado({ ...x, iso: x.antes }); } return; }
   if (s.dia) return toca_dia(b);
   if (s.visor) return abre_visor(+s.visor, $('.ro', b));
-  if (s.canal) { const c = D.redes[PAG[hoy]].canales.find(x => x.canal === s.canal), ya = $('.ro', b).classList.contains('habla'); if (ya) return calla(); repon(); cuenta($('.ro', b), s.dice); return c.seguidores == null ? undefined : ensena(hoy, C[c.canal].nombre, num(c.seguidores), GENTE[PAG[hoy]]); }
+  if (s.red) return toca_red(b);
+  if ('mejor' in s) { const m = D.canal[PAG[hoy]].mejor; return m && cuenta($('.ro', b), `El más visto de ${NOMBRE[PAG[hoy]]}: ${m.titulo.replace(/[.\s]+$/, '')}. Van ${vistas_(m.vistas)} en ${NOMBRE[m.red]}.`); }
   if (s.dice) return cuenta($('.ro', b), s.dice);
   if ('cierra' in s) return cierra();
   if ('escribe' in s) return escribe();
@@ -664,7 +681,9 @@ function ser(como) {
   try { if (!orbe) orbe = Orbe.crea(I('orbe')); orbe.estado(como); if (como === 'calla' || como === 'falla') reposa = setTimeout(() => orbe?.estado('duerme'), 9000); } catch (e) { orbe = null; }
 }
 /* si las palabras no caben, el ser se encoge y les deja el sitio */
-const cabe = () => { delete app.dataset.largo; if (turno && turno.scrollHeight > hilo.clientHeight + 4) app.dataset.largo = 1; };
+/* lo largo ocupa más alto: los turnos de antes también crecen, así que el que se está leyendo se vuelve a poner arriba */
+const cabe = () => { const era = app.dataset.largo; delete app.dataset.largo; if (turno && turno.scrollHeight > hilo.clientHeight + 4) app.dataset.largo = 1; if (turno && app.dataset.largo !== era) { coloca = Date.now(); al_turno(); } };
+let coloca = 0; const al_turno = () => { if (turno) hilo.scrollTop = app.dataset.charla === 'escucha' ? hilo.scrollHeight : turno.offsetTop; }; new ResizeObserver(() => { if (Date.now() - coloca < 900) al_turno(); }).observe(hilo);      // el hilo crece de a poco: se lo acompaña hasta que termina
 $('.ondas').innerHTML = '<i></i>'.repeat(30);
 const barritas = $$('.ondas i');
 const oido = Oido.crea({ cabe: Charla.DICTADO_MAX, topes: { largo: 240e3 }, pausa: t => Charla.clara(t) ? 1800 : 3500, latido: !(Date.now() - lee('latido') < L.DIA), voz: () => L.mejorVoz(window.speechSynthesis ? speechSynthesis.getVoices() : []), alCambiar: oyendo });
@@ -741,19 +760,21 @@ function muestra(e, dijo = '') {
   const una = c => { const x = D.meta.canales.find(y => y.canal === c); return x && x.subs != null ? fila([cara(c), `<b>${num(x.subs)}</b>`, '<svg class="monedita" aria-hidden="true"><use href="#moneda"/></svg>']) : ''; };
   const s = {
     vistas() {
-      if (e.cuando === 'ayer') return e.canal ? '' : redes(e.red ? [e.red] : REDES, r => [R[r].ayer, R[r].vistas_hoy][R[r].atras]); if (e.antes) return '';
-      if (e.canal) return e.red ? '' : redes(HOY, r => de(r, e.canal).hoy);
-      return e.red ? sabe(e.red) ? caras(c => R[e.red].total != null ? de(e.red, c).vistas : de(e.red, c).hoy) : '' : e.porCanal ? caras(hoy_) : redes(HOY, r => R[r].vistas_hoy);
+      // ayer, cada canal lo suyo; de la red que no se sabe, el texto lo dice
+      const fue = (c, r) => (D.canal[c].dias[12] || {})[r] ?? null; if (e.cuando === 'ayer') return e.canal ? e.red ? '' : redes(REDES, r => fue(e.canal, r)) : caras(c => suma((e.red ? [e.red] : REDES).map(r => fue(c, r)))) || redes(e.red ? [e.red] : REDES, r => [R[r].ayer, R[r].vistas_hoy][R[r].atras]); if (e.antes) return '';
+      if (e.canal) return e.red ? '' : redes(HOY, r => de(r, e.canal).hoy); if (/^\S+( mil)? hoy: |^Hoy, \d/.test(dijo)) return redes(HOY, r => R[r].vistas_hoy);      // preguntó por las redes, o por el total
+      return e.red ? caras(c => R[e.red].total != null ? de(e.red, c).vistas : de(e.red, c).hoy) : caras(hoy_);
     },
     red: () => s.vistas(), canal: () => una(e.canal), monetizar: () => e.canal ? una(e.canal) : '',
-    comparar() { if (e.red && R[e.red].atras) return ''; const l = (e.red ? [e.red] : HOY).filter(r => R[r].vistas_hoy != null && R[r].ayer != null), n = k => num(suma(l.map(r => R[r][k]))); return l.length && dijo.includes('Ayer') ? fila([parte(`<b>${n('vistas_hoy')}</b>`, '<span class="donde gris">Hoy</span>'), parte(`<b>${n('ayer')}</b>`, '<span class="donde gris">Ayer</span>')]) : ''; },
+    comparar() { if (!e.red || R[e.red].atras) return ''; const l = (e.red ? [e.red] : HOY).filter(r => R[r].vistas_hoy != null && R[r].ayer != null), n = k => num(suma(l.map(r => R[r][k]))); return l.length && dijo.includes('Ayer') ? fila([parte(`<b>${n('vistas_hoy')}</b>`, '<span class="donde gris">Hoy</span>'), parte(`<b>${n('ayer')}</b>`, '<span class="donde gris">Ayer</span>')]) : ''; },
     mejor() {
       if (!dijo.includes('«')) return /canal/.test(e.dicho) && !e.red && !e.canal ? caras(hoy_) : '';
-      const [r, m] = REDES.filter(r => !e.red || r === e.red).map(r => [r, R[r].mejor]).filter(x => x[1] && x[1].vistas != null && (!e.canal || x[1].canal === e.canal)).sort((a, b) => b[1].vistas - a[1].vistas)[0] || [];
+      const [r, m] = REDES.filter(r => !e.red || r === e.red).map(r => [r, e.canal && de(r, e.canal).mejor ? { ...de(r, e.canal).mejor, canal: e.canal } : R[r].mejor]).filter(x => x[1] && x[1].vistas != null && (!e.canal || x[1].canal === e.canal)).sort((a, b) => b[1].vistas - a[1].vistas)[0] || [];
       return m ? fila([`<span class="mira">${cara(m.canal)}<svg class="corona" aria-hidden="true"><use href="#corona"/></svg></span>`, en_red(m.vistas, r)]) : '';
     },
     subs() {
-      if (/ en YouTube y .* en Facebook\./.test(dijo)) return fila([en_red(D.todo.gente, 'youtube'), en_red(R.facebook.seguidores, 'facebook')]); if (e.antes) return '';
+      if (/ en YouTube y .* en Facebook\./.test(dijo)) return fila([en_red(D.gente, 'youtube'), en_red(R.facebook.seguidores, 'facebook')]); if (e.antes) return '';
+      if (/^Hoy, .* más en /.test(dijo)) return fila(L.CANALES.map(c => [c, suma(['youtube', 'facebook'].map(r => de(r, c).ganados))]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => en_cara(c, `+${num(n)}`))); if (/^Entre YouTube/.test(dijo)) return caras(c => suma(['youtube', 'facebook'].map(r => de(r, c).seguidores)));
       return e.red === 'facebook' ? e.canal ? '' : caras(c => de('facebook', c).seguidores) : e.red === 'tiktok' ? '' : e.canal ? una(e.canal) : caras(c => (D.meta.canales.find(y => y.canal === c) || {}).subs);
     },
     proximo() {

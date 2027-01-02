@@ -33,7 +33,7 @@
   --verde:#0aa62a; --sube:light-dark(#0a8a24,#30d556);
   --baja:light-dark(#c2410c,#ff8f52);
   --azul:#257de0; --rojo:#e0362c; --oro:#ffb81f; --cafe:#1c1200;
-  --youtube:#de2d28; --facebook:#2867ea; --tiktok:#08857f;
+  --youtube:#de2d28; --facebook:#2867ea; --tiktok:light-dark(#17171b,#e9e9ef); --sobre-tiktok:light-dark(#fff,#111114); --soplon:#0b8f8a; --llamastro:#d9620b; --tribunal:#7448cf;
   --suave:linear(0,.063,.203,.366,.524,.66,.77,.854,.914,.955,.982,.998,1.007,1.01,1.011,1.01,1.009,1.007,1.005,1.004,1.002,1);
   --vivo:linear(0,.062,.209,.392,.576,.739,.871,.968,1.032,1.068,1.082,1.082,1.072,1.058,1.042,1.028,1.015,1.006,.999,.995,.993,.993,.994,.996,.998,1);
   --arriba:max(env(safe-area-inset-top,0px),.4rem);
@@ -85,6 +85,8 @@ img{-webkit-user-drag:none;border-radius:50%}
 .celda small{font-size:1.9rem;font-weight:700;line-height:1;letter-spacing:-.01em;white-space:nowrap;text-box:trim-both cap alphabetic}
 .celda b{font-weight:800;letter-spacing:-.045em}
 .celda.red>*{position:absolute;left:0;right:0} .celda.red small:first-child{top:4.1rem} .celda.red b{top:9.7rem;translate:0 -50%} .celda.red small:last-child:not(:first-child){top:14rem} .celda.red small.ancha:last-child{top:13.6rem;font-size:1.7rem;letter-spacing:-.02em}
+/* el círculo de un canal: su cara, sus vistas y de cuándo son */
+.celda.suyo .retrato{left:50%;right:auto;top:1.1rem;translate:-50% 0;width:5.9rem;height:5.9rem;box-shadow:0 0 0 .3rem #ffffff38} .celda.suyo b{top:10.2rem} .celda.suyo small:last-child:not(:first-child){top:14.1rem;font-size:1.8rem} .celda.suyo small.ancha:last-child{top:14.1rem;font-size:1.6rem} .celda.suyo[data-otro] b{top:9.7rem} .celda.suyo[data-otro] small:last-child:not(:first-child){top:14.1rem}
 .celda.toca{padding-bottom:2.4rem;gap:1.9rem}
 .celda svg{width:12.6rem;height:12.6rem}
 .aro{position:absolute;inset:-.9rem;width:calc(100% + 1.8rem);height:calc(100% + 1.8rem);rotate:-90deg;fill:none;stroke:var(--tinta);stroke-width:4.5;stroke-linecap:round;overflow:visible;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -92,8 +94,7 @@ img{-webkit-user-drag:none;border-radius:50%}
 .habla>.aro,.habla>.cuerpo>.aro{opacity:1}
 .chapa{position:absolute;width:5.6rem;height:5.6rem;border-radius:50%;background:light-dark(#fff,#29292c);box-shadow:0 .2rem .9rem light-dark(#00000026,#0000);color:var(--tinta);display:grid;place-items:center;bottom:.1rem}
 .chapa .i{width:2.6rem;height:2.6rem;grid-area:1/1;stroke-width:3.2}
-.chapa.oir{right:.3rem;transition:background-color .25s,color .25s} .chapa.va{left:.3rem;opacity:0;visibility:hidden}
-.chapa.sube{color:var(--sube)}
+.chapa.oir{right:.3rem;transition:background-color .25s,color .25s} .chapa.leer{left:.3rem} .chapa.leer .i{stroke-width:2.5}
 .p2,.p3,.habla .p1{display:none} .habla .p2{display:block}
 .habla>.oir{background:var(--tinta);color:var(--fondo)}
 /* sin internet, y solo en Inicio, el botón del círculo es «volver a intentar» */
@@ -124,7 +125,8 @@ img{-webkit-user-drag:none;border-radius:50%}
 .moneda{font-size:.5em;font-weight:700;letter-spacing:0;color:var(--gris);margin-right:.24em}
 
 /* ───────── números ───────── */
-.numeros{display:grid;grid-template-columns:1fr 1fr;height:10.6rem} .numeros.uno{grid-template-columns:1fr}
+.numeros{display:grid;grid-template-columns:repeat(var(--n,3),1fr);height:10.8rem;position:relative;padding-top:1.9rem} .numeros>p{position:absolute;inset-inline:0;top:-.4rem;text-align:center;font-size:1.6rem;color:var(--gris);line-height:1}
+.numero .cifra{display:flex;align-items:center;gap:.5rem;text-box:none} .numero .cifra .i{width:1.9rem;height:1.9rem;color:var(--gris)} .numero .que{margin-top:1.2rem;gap:.7rem} .numero .que::before{content:"";width:1rem;height:1rem;border-radius:50%;background:var(--c)}
 .numero{display:flex;flex-direction:column;align-items:center;padding-top:1.1rem;text-align:center} .numero .cifra{transition:scale .4s var(--vivo)} .numero:active .cifra{scale:.95;transition:scale .1s}
 .cifra{position:relative;display:inline-block;font-size:5.8rem;font-weight:800;letter-spacing:-.045em}
 .mas{position:absolute;left:100%;top:0;margin-left:.6rem;font-size:2.3rem;letter-spacing:-.02em;color:var(--sube)}
@@ -152,6 +154,7 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 .carril .hecho{position:absolute;left:0;top:50%;height:.8rem;translate:0 -50%;border-radius:.4rem;background:var(--verde);width:calc(1.8rem + var(--x))}
 .corre{position:absolute;left:0;top:50%;translate:var(--x) -50%;display:flex;align-items:center;--t:3.6rem}
 .corre .ro{box-shadow:0 0 0 .3rem var(--carta)}
+.corre b em{font-style:normal;font-size:1.7rem;color:var(--sube);margin-left:.4rem}
 .corre b{font-size:2.1rem;font-weight:800;letter-spacing:-.025em;background:var(--carta);padding:.4rem .9rem;line-height:1}
 .meta{align-self:center;text-align:center;font-size:2.1rem;font-weight:800;letter-spacing:-.025em;line-height:1}
 .meta svg{width:5.8rem;height:5.8rem;margin-bottom:.9rem}
@@ -172,34 +175,28 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 .gente .cifra{font-size:4.4rem} .gente .mas{position:static;align-self:flex-start;margin:0 0 0 -.3rem;font-size:2.2rem;font-weight:800;line-height:1;text-box:trim-both cap alphabetic}
 .gente .que{display:block;margin:0;font-size:2rem;text-box:trim-both cap alphabetic}
 /* cada día con su nombre debajo; el de hoy, un vaso que se llena hasta lo de ayer */
-.dias{height:11.2rem;display:flex;margin-bottom:1.4rem;--pasado:color-mix(in srgb,var(--c) 58%,light-dark(#bdbdc4,#57575d))}
+.dias{height:10.4rem;display:flex;margin-bottom:1.2rem;--pasado:color-mix(in srgb,var(--c) 58%,light-dark(#bdbdc4,#57575d))}
 .dias button{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;gap:.9rem;transition:scale .4s var(--vivo)} .dias button:active{scale:.93;transition:scale .1s}
 .dias span{position:relative;flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center}
-.dias i,.dias u{display:block;width:min(100% - .7rem,4.6rem);height:max(.8rem,100%*var(--v));border-radius:min(.35*(39.8rem/var(--n)),1.5rem)}
-.dias i{position:relative;flex:none;background:var(--pasado);transform-origin:50% 100%;transition:background-color .2s,opacity .2s}
-.dias u{position:absolute;bottom:0;background:color-mix(in srgb,var(--c) 24%,transparent);transition:opacity .2s}
+.dias i{display:block;width:min(100% - .7rem,4.6rem);height:max(.8rem,100%*var(--v));border-radius:min(.35*(39.8rem/var(--n)),1.5rem)}
+/* cada barra lleva sus redes una sobre otra, con una rayita entre ellas */
+.dias i{position:relative;flex:none;display:flex;flex-direction:column-reverse;gap:.15rem;overflow:hidden;background:none;transform-origin:50% 100%;transition:background-color .2s,opacity .2s}
 .dias small{font-size:1.5rem;font-weight:700;line-height:1;color:var(--gris);text-box:trim-both cap alphabetic} .dias small[data-l]::after{content:attr(data-l)} .dias .hoy small{color:var(--tinta)}
-.dias .hoy i{background:var(--c)} @supports (background:linear-gradient(to top,red max(1px,50%*1),blue 0)){.dias button:not(.hueco) u{background:linear-gradient(to top,var(--c) max(.8rem,100%*var(--f)),color-mix(in srgb,var(--c) 24%,transparent) 0)} .dias button:not(.hueco) u+i{visibility:hidden}}
+.dias s{display:block;flex:0 1 0;min-height:.3rem;background:var(--c)} .dias button:not(.hoy) s{opacity:.62}
 .dias .hueco i{width:.9rem;height:.9rem;border-radius:50%;background:var(--pasado);opacity:.8}
-.dias:has(.toca) :is(i,u){opacity:.38} .dias .toca i{opacity:1;background:var(--tinta)} .dias .toca small{color:var(--tinta)}
-/* dos días no hacen una fila de barras: van echados, uno sobre otro, con su número al lado */
-.dias.duo{flex-direction:column;height:11.6rem;margin-bottom:1rem} .dias.duo button{width:100%;height:auto;flex-direction:row;justify-content:flex-start;gap:1.1rem;padding:0 .4rem}
-.dias.duo small{width:4.8rem;font-size:1.8rem}
-.dias.duo i{width:max(2.2rem,(100% - 7.6rem - 1.56rem*var(--l))*var(--v));height:2.4rem;border-radius:1.2rem;transform-origin:0 50%}
-.dias.duo b{font-size:2.6rem;font-weight:800;letter-spacing:-.035em;line-height:1}
-.dias.duo .hueco i{width:.9rem;height:.9rem}
-.dias u{transform-origin:50% 100%} .nueva .dias :is(i,u){animation:crece .52s calc(var(--i)*22ms) var(--suave) backwards} @keyframes crece{from{transform:scaleY(.02)}}
-.nueva .dias.duo i{animation-name:estira} @keyframes estira{from{transform:scaleX(.05)}}
+.dias:has(.toca) i{opacity:.34} .dias .toca i{opacity:1} .dias .toca s{opacity:1!important} .dias .toca small{color:var(--tinta)}
+.nueva .dias i{transform-origin:50% 100%;animation:crece .52s calc(var(--i)*22ms) var(--suave) backwards} @keyframes crece{from{transform:scaleY(.02)}}
 .nueva .carril .corre{animation:corre .7s .08s var(--suave) backwards} @keyframes corre{from{translate:0 -50%}}
 .nueva .carril .hecho{animation:hecho .7s .08s var(--suave) backwards} @keyframes hecho{from{width:1.8rem}}
-.caras{display:grid;grid-template-columns:repeat(3,1fr);height:13.8rem;align-items:center;margin-bottom:1.4rem;--t:6.6rem}
-.caras button{display:flex;flex-direction:column;align-items:center;gap:1.3rem}
+.caras{display:grid;grid-template-columns:repeat(3,1fr);height:15rem;align-items:center;margin-bottom:1.2rem;--t:5.6rem}
+.caras button{display:flex;flex-direction:column;align-items:center;gap:1.1rem}
+.caras small{display:flex;align-items:center;gap:.35rem;height:1.6rem;font-size:1.55rem;font-weight:700;line-height:1;color:var(--gris);white-space:nowrap} .caras small .i{width:1.5rem;height:1.5rem;stroke-width:2.6} .caras small em{font-style:normal;color:var(--sube)}
+.emblema{background:linear-gradient(#ffffff24,#fff0 46%,#0000001c) var(--c);color:#fff;display:grid;place-items:center} .emblema .g{width:56%;height:56%} .emblema[data-de=tiktok]{color:var(--sobre-tiktok)}
 .caras b{font-size:2.8rem;font-weight:800;letter-spacing:-.035em;line-height:1;text-box:trim-both cap alphabetic} .caras b.solo{font-size:2rem;color:var(--gris);letter-spacing:-.02em} .caras.largas b{font-size:2.1rem!important}
 /* el ojito: esos números son vistas */
 .caras b:not(.solo),.fila>b{display:flex;align-items:center;gap:.5rem} .caras b .i,.fila>b .i{flex:none;width:1.7rem;height:1.7rem;color:var(--gris)}
 /* sin seguidores que enseñar, la gráfica toma ese sitio; sin gráfica, lo toman las caras */
-.sin-gente .alto{height:23.2rem} .sin-gente .dias{height:15.4rem} .sin-gente .dias.duo{height:15.8rem;padding:.8rem 0}
-.sin-gente .duo i{height:3.6rem;border-radius:1.8rem;width:max(3.6rem,(100% - 8rem - 2.05rem*var(--l))*var(--v))} .sin-gente .duo b{font-size:3.4rem} .sin-gente .duo small{font-size:2rem;width:5.2rem}
+.sin-gente .alto{height:23.2rem} .sin-gente .dias{height:15.4rem}
 .sobra .alto{height:27.6rem} .sobra.sin-gente .alto{height:25rem}
 .sobra .caras{height:23.8rem;--t:9.6rem;margin-bottom:1.6rem} .sobra .caras b:not(.solo){font-size:3.2rem} .sobra .caras b .i{width:2rem;height:2rem} .sobra .caras button{gap:1.9rem}
 .sobra.sin-gente .caras{height:26.4rem;--t:10.4rem}
@@ -333,6 +330,7 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 #pegado{display:block;width:100%;height:9.2rem;border:.2rem dashed var(--gris);border-radius:2.2rem;background:var(--carta);color:var(--tinta);font:inherit;font-size:1.9rem;padding:1.4rem;resize:none;-webkit-user-select:text;user-select:text}
 #velo{position:absolute;inset:0;z-index:24;background:light-dark(#0007,#0009);-webkit-mask:linear-gradient(#0000,#000 20rem);mask:linear-gradient(#0000,#000 20rem)}
 #leer{position:absolute;inset:auto 0 0;z-index:25;background:var(--carta);border-radius:2.6rem 2.6rem 0 0;padding:2.4rem 2.2rem calc(var(--abajo) + 1.6rem);max-height:72%;overflow-y:auto;overscroll-behavior:contain;font-size:2.2rem;line-height:1.42;-webkit-user-select:text;user-select:text;white-space:pre-line;overflow-wrap:anywhere}
+#leer p+p{margin-top:1.1rem}
 #leer::before{content:"";display:block;width:4.4rem;height:.5rem;border-radius:.3rem;background:var(--gris);opacity:.6;margin:-1.2rem auto 1.7rem}
 #dicho{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:30;background:var(--tinta);color:var(--fondo);border-radius:2rem;padding:1.5rem 2.2rem;font-size:2rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%} #dicho.sale{opacity:1}
 
@@ -358,6 +356,12 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
   <symbol id="otra" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.400-5.700M20.300 2.800v4.800h-4.800"/></symbol>
   <symbol id="teclado" viewBox="0 0 24 24"><rect x="1.800" y="5" width="20.400" height="14" rx="3.200" stroke-width="2.100"/><path d="M6.200 9.700h.01M10.100 9.700h.01M13.900 9.700h.01M17.800 9.700h.01M8.300 14.400h7.400" stroke-width="2.400"/></symbol>
   <symbol id="ojo" viewBox="0 0 24 24"><path d="M1.800 12S5.500 5.200 12 5.200 22.200 12 22.200 12 18.500 18.800 12 18.800 1.800 12 1.800 12Z" stroke-width="2.600"/><circle cx="12" cy="12" r="3.200" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="libro" viewBox="0 0 24 24"><path d="M12 6.600C9.800 5 6.700 4.600 2.900 5v13.400c3.800-.4 6.900 0 9.100 1.600 2.200-1.600 5.300-2 9.100-1.600V5c-3.800-.4-6.900 0-9.100 1.600zM12 6.600V20"/></symbol>
+  <symbol id="hora" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.300l3.400 2"/></symbol>
+  <symbol id="gente" viewBox="0 0 24 24"><circle cx="12" cy="7.800" r="4.300"/><path d="M3.800 20.500a8.200 7 0 0 1 16.400 0"/></symbol>
+  <symbol id="g-youtube" viewBox="0 0 48 48"><path d="M17 11.500v25L38 24Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></symbol>
+  <symbol id="g-facebook" viewBox="0 0 48 48"><path d="M33.500 8.500h-4.700c-4.300 0-6.800 2.600-6.800 7V41M14.500 23.500h17" fill="none" stroke="currentColor" stroke-width="6.800" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="g-tiktok" viewBox="0 0 48 48"><path d="M27.500 7v25.500a7.300 7.300 0 1 1-7.300-7.300M27.500 7.500c.6 5.600 4.300 9.300 10.200 9.700" fill="none" stroke="currentColor" stroke-width="6.400" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="corona" viewBox="0 0 24 24"><path d="M3.200 8.600l4.300 3L12 4.800l4.500 6.800 4.300-3-1.600 9.800H4.800Z"/></symbol>
   <symbol id="moneda" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" fill="#ffb81f"/><circle cx="28" cy="28" r="22.600" fill="none" stroke="#e09a08" stroke-width="2.200"/><path d="M28 14.200v27.600M34.600 22c-1-2.300-3.400-3.600-6.600-3.600-3.900 0-6.700 1.900-6.700 4.900 0 6.500 13.600 2.900 13.600 9.600 0 3.100-2.900 5-6.900 5-3.500 0-6-1.300-7-3.700" fill="none" stroke="#3a2500" stroke-width="3.700" stroke-linecap="round"/></symbol>
   <symbol id="d-foco" viewBox="0 0 100 100"><path d="M38 62c0-7-10-11-10-25a22 22 0 0 1 44 0c0 14-10 18-10 25" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><g fill="currentColor"><rect x="32" y="60" width="36" height="10" rx="5"/><rect x="34" y="73" width="32" height="10" rx="5"/><rect x="39" y="86" width="22" height="9" rx="4.500"/></g></symbol>
