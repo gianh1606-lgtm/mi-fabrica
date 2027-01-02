@@ -255,7 +255,7 @@ const Videos = (() => {
     if (!mismo) {
       const aqui = V.lista[V.i], k = lista.findIndex(x => aqui.video ? x.video === aqui.video : clave(x) === clave(aqui));
       // lo está viendo o bajando: la lista nueva espera a que acabe o pase a otro. Mientras tanto, solo se ponen al día sus letras
-      if (['rueda', 'pausa', 'baja', 'busca'].includes(V.tomas[V.i].va)) { V.luego = lista; if (k >= 0) { V.lista[V.i] = { ...lista[k], salio: V.lista[V.i].salio }; clearTimeout(V.escribe); escribe(); } return; }
+      if (['rueda', 'pausa', 'baja', 'busca'].includes(V.tomas[V.i].va)) { V.luego = lista; if (k >= 0) { V.lista[V.i] = { ...lista[k], v: aqui.v, salio: aqui.salio }; clearTimeout(V.escribe); escribe(); } return; }
       return abre(V.el.parentNode, { ...V.op, lista, i: k < 0 ? 0 : k });
     }
     V.lista = lista; clearTimeout(V.escribe); escribe(); V.tomas.forEach((_, k) => pinta(k));

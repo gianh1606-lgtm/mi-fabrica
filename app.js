@@ -924,11 +924,13 @@ async function responde(t) {
    «Déjalo así» lo suelta: si todavía no salía, se retira. Pedido ya uno, lo que sigue («gracias», «cuándo sale», «cancela eso») lo contesta la charla de siempre */
 const LO_DEJA = ['dejalo', 'deshacer', 'no', 'no?', 'gusta', 'listo', 'nose', 'gracias', 'adios', 'calla', 'luego', 'si', 'si?'], OTRA_VEZ = ['vacio', 'repite', 'espera', 'aqui_estoy', 'perdon'];
 function va_de_cambio(t, yo) {
-  const a = Charla.atiende(t, { r: ultimo && ultimo.r, recibido: Date.now() }, Date.now()), q = a.e.que, x = cambio, medias = duda && duda.manda, sale = sinSalir().find(p => p.video === x.video), dice = d => { app.dataset.charla = 'responde'; pone(yo, d); return true; }; if (Charla.esClave(t)) return false;
+  const a = Charla.atiende(t, { r: ultimo && ultimo.r, recibido: Date.now() }, Date.now()), q = Charla.sinCambio(t) ? 'dejalo' : a.e.que, x = cambio, medias = duda && duda.boton === 'Pedirlo' && duda.manda, sale = sinSalir().find(p => p.video === x.video), dice = (d, k) => { app.dataset.charla = 'responde'; pone(yo, d, k); return true; }; if (Charla.esClave(t)) return false;
   if (medias && ['si', 'si?'].includes(q)) { duda = null; app.dataset.charla = 'responde'; pide(medias, yo, x.video); return true; }      // «¿Lo pido así?», de un dictado que se cortó
-  if (sale && ['dejalo', 'deshacer', 'no', 'no?'].includes(q)) { duda = null; retira(sale.id); return dice('Está bien, no lo mandé. Sale como está.'); }
+  if (duda && !medias && ['si', 'si?', 'no', 'no?'].includes(q)) return false;      // le contesta a otra pregunta («Lo vemos en tu chat»), no a la del video
+  if (Charla.noSale(t)) { yo.dataset.manda = `No publiques el video «${x.titulo}», de ${NOMBRE[x.canal]} (${x.dia.toLowerCase()} ${x.hora}).`; duda = { boton: 'Abrir', manda: yo.dataset.manda }; return dice('Para que ese video no salga, dilo en tu chat.', { boton: 'Abrir' }); }      // un cambio no lo frenaría: a su hora saldría el de antes
+  if (['dejalo', 'deshacer', 'no', 'no?'].includes(q) && (sale || pidio(x.video))) { duda = null; if (sale) retira(sale.id); return dice(sale ? 'Está bien, no lo mandé. Sale como está.' : 'Ese cambio ya lo mandé. Si no llega a tiempo, sale como estaba.'); }
   if (!medias && pidio(x.video) || a.via === 'aqui' && Charla.clara(t)) return false; const ritmo = q === 'repite' && /\b(lento|despacio|rapido)\b/.test(Charla.plano(t)); duda = null;
-  if (OTRA_VEZ.includes(q) && !ritmo) return dice('¿Qué le cambio? Dímelo todo junto.'); if (LO_DEJA.includes(q) && a.via !== 'pedido') return dice('Está bien. Sale como está.');
+  if (OTRA_VEZ.includes(q) && !ritmo) return dice('¿Qué le cambio? Dímelo todo junto.'); if (LO_DEJA.includes(q) && (q === 'dejalo' || a.via !== 'pedido')) return dice('Está bien. Sale como está.');
   app.dataset.charla = 'responde'; pide(t, yo, x.video); return true;
 }
 function pide(texto, t, video) {

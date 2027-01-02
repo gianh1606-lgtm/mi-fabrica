@@ -589,6 +589,10 @@ const Charla = (() => {
     return paso < 3 * MIN ? 10 * SEG : paso < 10 * MIN ? 20 * SEG : paso < HORA ? MIN : 5 * MIN;
   }
 
-  return { clara, colgada, esClave: t => CLAVE.test(t), DICTADO_MAX, ESPERA, NOMBRES, PALABRAS_MAX, PEDIDO_MAX, REDES, atiende, cadaCuanto, comoVa, corta, cuantas, dinero, entiende, numero, plano, respuesta };
+  // ── Viendo un video antes de que salga: «no le cambies nada» no es un cambio, y «no lo publiques» tampoco (desde aquí no se puede frenar). La frase entera: «no cambies la música» y «no subas tanto la voz» sí lo son ──
+  const DETRAS = '(?: (?:este|ese|el|la|video|por favor|porfa|todavia|hoy|mejor|ya|nomas|no mas|gracias|asi|todo|nada|pues|no))*$', DELANTE = '^(?:(?:no|nada|mejor|bueno|ya|ok|asi|todo bien|esta bien|por favor|porfa|entonces|y|pues|oye|no me gusta|no me convence|este|ese|el|video) )*';
+  const SIN_CAMBIO = new RegExp(DELANTE + '(?:dejal[oa](?: (?:asi|igual|tal cual|ahi|como (?:esta|estaba)))?|que (?:se )?(?:salga|quede|vaya) (?:asi|igual|tal cual|como (?:esta|estaba))|no (?:le |lo |la )?cambi(?:es|en)|sin (?:ningun )?cambios?|no hay (?:ningun )?cambios?|ningun cambio|no (?:le )?hagas nada|(?:esta|quedo) (?:bien|perfecto|bueno|genial|chevere) asi|asi (?:esta|queda) (?:bien|perfecto))' + DETRAS);
+  const NO_SALE = new RegExp(DELANTE + '(?:no (?:lo |la )?(?:subas?|suban|publiques?|publiquen|saques?|saquen)|que no (?:salga|se (?:publique|suba)|lo (?:suban|publiquen|saquen))|no quiero que (?:salga|se (?:publique|suba)|lo (?:subas?|suban|publiques?|publiquen|saques?|saquen))|no (?:debe|puede|deberia|tiene que) salir|(?:paralo|frenalo|detenlo)|(?:para|frena|deten|cancela|borra|elimina|quita) (?:el|este|ese) video)' + DETRAS);
+  return { sinCambio: t => SIN_CAMBIO.test(plano(t)), noSale: t => NO_SALE.test(plano(t)), clara, colgada, esClave: t => CLAVE.test(t), DICTADO_MAX, ESPERA, NOMBRES, PALABRAS_MAX, PEDIDO_MAX, REDES, atiende, cadaCuanto, comoVa, corta, cuantas, dinero, entiende, numero, plano, respuesta };
 })();
 if (typeof module !== 'undefined') module.exports = Charla;
