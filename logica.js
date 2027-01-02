@@ -3,6 +3,7 @@
 const Logica = (() => {
   const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA;
   const TOPE_DATOS = 8 * HORA, TOPE_MIRADA = 90 * MIN, ARREPENTIRSE = 5000;
+  const ES_VIDEO = /^(soplon|llamastro|tribunal)-\d{8}-\d{6}$/, RESERVAS = ['filmar', 'voces', 'revisar', 'pensar'];
   const CANALES = ['llamastro', 'soplon', 'tribunal'], COLORES = ['ok', 'fix', 'bad', 'idea', 'mute'];
 
   // ── La hora de Lima: siempre cinco horas menos, esté donde esté el teléfono ──
@@ -59,8 +60,10 @@ const Logica = (() => {
     const m = objeto(x.mejor), crudos = (Array.isArray(x.dias) ? x.dias : []).slice(-14).map(entero), n = crudos.length, primera = crudos.findIndex(d => d > 0), sin = i => crudos[i] === 0 && (primera < 0 || i < primera), dias = crudos.map((d, i) => sin(i) ? null : d);
     // cada canal va por su lado: sus días, lo que ganó hoy y su video con más vistas. El Panel de antes no los mandaba: entonces van en null
     const suyos = d => { const l = (Array.isArray(d) ? d : []).slice(-14).map(entero); return !l.length ? null : [...Array(14 - l.length).fill(null), ...l].map((n, i) => n === 0 && (dias[i - 14 + dias.length] ?? null) === null ? null : n); }, suMejor = y => objeto(y) && corto(y.titulo, 120) ? { titulo: corto(y.titulo, 120), vistas: entero(y.vistas) } : null;
+    // cuánta gente nueva trae: esta semana, la de antes, y en los últimos días que se saben
+    const suGente = y => objeto(y) ? { semana: entero(y.semana), antes: entero(y.antes), mes: Array.isArray(y.mes) && entero(y.mes[0]) !== null && entero(y.mes[1]) > 0 ? [entero(y.mes[0]), entero(y.mes[1])] : null } : null;
     return { hoy: sin(n - 1) ? null : entero(x.hoy), ayer: sin(n - 2) ? null : entero(x.ayer), seg: entero(x.seg), seg_hoy: entero(x.seg_hoy), dias: [...Array(14 - dias.length).fill(null), ...dias],
-      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: sin(n - 1) ? null : entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas), ...('seg_hoy' in c && { seg_hoy: entero(c.seg_hoy) }), ...('dias' in c && { dias: suyos(c.dias) }), ...('mejor' in c && { mejor: suMejor(c.mejor) }) })),
+      canales: objetos(x.canales).filter((c, i, t) => CANALES.includes(c.canal) && t.findIndex(o => o.canal === c.canal) === i).map(c => ({ canal: c.canal, hoy: sin(n - 1) ? null : entero(c.hoy), seg: entero(c.seg), vistas: entero(c.vistas), ...('seg_hoy' in c && { seg_hoy: entero(c.seg_hoy) }), ...('dias' in c && { dias: suyos(c.dias) }), ...('mejor' in c && { mejor: suMejor(c.mejor) }), ...('gente' in c && { gente: suGente(c.gente) }) })),
       ultimos: objetos(x.ultimos).filter(u => CANALES.includes(u.canal) && corto(u.titulo, 120) && fechaBuena(u.salio)).slice(0, 8).map(u => ({ canal: u.canal, titulo: corto(u.titulo, 120), vistas: entero(u.vistas), hoy: entero(u.hoy), salio: u.salio })),
       mejor: m && CANALES.includes(m.canal) && corto(m.titulo, 120) ? { canal: m.canal, titulo: corto(m.titulo, 120), vistas: entero(m.vistas) } : null, hora: fechaBuena(x.hora), falta: ['permiso', 'espera'].includes(x.falta) ? x.falta : null };
   }
@@ -71,10 +74,15 @@ const Logica = (() => {
   function nuevos(r) {
     const n = {}, redes = objeto(r.redes), listos = objeto(r.listos), t = objeto(r.trabaja);
     if ('redes' in r) n.redes = redes && Object.fromEntries(['youtube', 'facebook', 'tiktok'].filter(k => objeto(redes[k])).map(k => [k, limpiaRed(redes[k])]));
-    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true && !loNiega(r, s), ...enOtras(s) })) : null;
+    if ('salidas' in r) n.salidas = Array.isArray(r.salidas) ? objetos(r.salidas).filter(s => CANALES.includes(s.canal) && fechaBuena(s.hora)).slice(0, 30).map(s => ({ ...(ES_VIDEO.test(s.video) && { video: s.video, v: /^[0-9a-f]{8}$/.test(s.v) ? s.v : '' }), canal: s.canal, hora: s.hora, titulo: corto(s.titulo, 120), salio: s.salio === true && !loNiega(r, s), ...enOtras(s) })) : null;
     if ('pagos' in r) n.pagos = objetos(r.pagos).filter(p => corto(p.que, 24) && /^\d{4}-\d\d-\d\d$/.test(letras(p.dia)) && fechaBuena(p.dia)).slice(0, 12).map(p => ({ que: corto(p.que, 24), monto: typeof p.monto === 'number' ? String(p.monto) : corto(p.monto, 16), dia: p.dia, nota: corto(p.nota, 120) }));
     if ('pagados' in r) n.pagados = Array.isArray(r.pagados) ? r.pagados.filter(x => typeof x === 'string').slice(0, 40) : null;
     if ('listos' in r) n.listos = listos && Object.fromEntries(CANALES.map(c => [c, entero(listos[c])]));
+    // lo del 2-01-2027: en qué tema va cada canal, cuánto queda de lo que se gasta haciendo videos, y las metas para festejar. El Panel de antes no lo mandaba
+    const temas = objeto(r.temas), tema = x => corto(x, 120) || null;
+    if ('temas' in r) n.temas = temas && Object.fromEntries(CANALES.map(c => { const x = objeto(temas[c]) || {}; return [c, { haciendo: tema(x.haciendo), cambio: x.cambio === true, sigue: tema(x.sigue) }]; }));
+    if ('reservas' in r) n.reservas = Array.isArray(r.reservas) ? objetos(r.reservas).filter((x, i, l) => RESERVAS.includes(x.que) && l.findIndex(y => y.que === x.que) === i).map(x => ({ que: x.que, queda: typeof x.queda === 'number' && x.queda >= 0 && x.queda <= 1 ? x.queda : null, llena: fechaBuena(x.llena) })) : null;
+    if ('festejos' in r) n.festejos = objetos(r.festejos).filter(x => CANALES.includes(x.canal) && ['youtube', 'facebook'].includes(x.red) && entero(x.meta) > 0 && fechaBuena(x.hora)).slice(0, 6).map(x => ({ canal: x.canal, red: x.red, meta: entero(x.meta), sigue: entero(x.sigue) > entero(x.meta) ? entero(x.sigue) : null, hora: x.hora }));
     if ('trabaja' in r) n.trabaja = t && { video: corto(t.video, 80), desde: fechaBuena(t.desde), canal: CANALES.includes(t.canal) ? t.canal : null, quien: corto(t.quien, 20) };
     return n;
   }
@@ -83,8 +91,50 @@ const Logica = (() => {
     const meta = objeto(r.meta), proximo = objeto(r.proximo), p = objeto(r.propuesta), n = { ...r, ...nuevos(r) };
     return { ...n, vistas: suman(n), mirada: objeto(r.mirada), enlace: letras(r.enlace), proyecto: letras(r.proyecto), proximo: proximo && { ...proximo, oir: letras(proximo.oir) },
       meta: meta && { canales: objetos(meta.canales).map(c => ({ ...c, subs: entero(c.subs), vistas90: entero(c.vistas90), peldano: entero(c.peldano) })), pide_subs: meta.pide_subs > 0 ? +meta.pide_subs : 500, oir: letras(meta.oir) },
-      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, avisa: r.avisa === true, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho) })) };
+      avisos: /^[0-9a-f]{12}$/.test(letras(r.avisos)) ? r.avisos : null, avisa: r.avisa === true, propuesta: p && letras(p.id) && letras(p.frase) && letras(p.oir) ? p : null, pedidos: objetos(r.pedidos).filter(x => letras(x.id)).map(x => ({ ...x, texto: letras(x.texto), dicho: letras(x.dicho), ...('video' in x && { video: ES_VIDEO.test(x.video) ? x.video : null }) })) };
   }
+  // ── La semana, el camino a cobrar y hasta qué día hay videos (2-01-2027). Lo que no se sabe va en null, nunca en cero ──
+  const REDES = ['youtube', 'facebook', 'tiktok'], sumar = l => { const x = l.filter(n => typeof n === 'number'); return x.length ? x.reduce((a, b) => a + b, 0) : null; };
+  /**
+   * Los últimos siete días de un canal, con el de hoy. `dias`: catorce, del más viejo al de hoy, cada uno {youtube, facebook, tiktok, suma} o null. `gente`: {youtube, facebook}, cada una {semana}.
+   * «cambio» es cuántas veces la semana de antes, y solo con las redes que se saben enteras en las dos: comparar otra cosa sería engañarlo.
+   */
+  function semana(dias, gente = {}) {
+    const siete = dias.slice(-7), antes = dias.slice(-14, -7), de = (l, r) => sumar(l.map(d => d && d[r])), por = Object.fromEntries(REDES.map(r => [r, de(siete, r)]));
+    const firmes = antes.length === 7 ? REDES.filter(r => [...antes, ...siete].every(d => d && typeof d[r] === 'number')) : [], a = sumar(firmes.map(r => de(antes, r))), b = sumar(firmes.map(r => de(siete, r)));
+    const top = siete.reduce((m, d, i) => d && d.suma > 0 && (m === null || d.suma > siete[m].suma) ? i : m, null), nueva = r => gente[r] && typeof gente[r].semana === 'number' ? gente[r].semana : null;
+    return { total: sumar(REDES.map(r => por[r])), por, mejor: top === null ? null : { hace: 6 - top, suma: siete[top].suma }, cambio: a > 0 ? b / a : null, nuevos: { youtube: nueva('youtube'), facebook: nueva('facebook') } };
+  }
+
+  /* Lo que pide cada red para pagar, comprobado en sus páginas oficiales el 2-01-2027. YouTube: primero los aportes del público y después los anuncios (20 millones desde el 1-02-2027).
+     Facebook: las estrellas; por los reels paga solo con invitación, y la página tiene que tener treinta días. TikTok no paga por vistas en el Perú */
+  const YOUTUBE_PIDE = [{ gente: 500, vistas: 3e6, da: 'Aportes del público' }, { gente: 1000, vistas: 20e6, da: 'Anuncios' }], FACEBOOK_PIDE = 500, FACEBOOK_30 = '2027-01-21';
+  const MESES_ = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
+  /** Cuándo llega a este paso: null si todavía no se puede saber, {quieto} si no está creciendo, {lejos} si faltan más de tres años, {dia, dicho} si se puede decir: «agosto» o, si falta más de un año, «2028». `mes`: [cuántos ganó, en cuántos días]. */
+  function llega(van, pide, mes, ahora) {
+    if (typeof van !== 'number' || van >= pide || !mes || mes[1] < 5) return null;
+    if (mes[0] <= 0) return { quieto: true };
+    const dias = Math.ceil((pide - van) / (mes[0] / mes[1])); if (dias > 1095) return { lejos: true };
+    const dia = new Date(ahora + dias * DIA - 5 * HORA).toISOString().slice(0, 10), [a, m] = dia.split('-'); return { dia, dicho: dias < 330 ? `${MESES_[m - 1]}${a === new Date(ahora - 5 * HORA).toISOString().slice(0, 4) ? '' : ` de ${a}`}` : a };      // a más de un año, el mes sería adivinar
+  }
+  /** El camino a cobrar de un canal, red por red. `x`: {subs, vistas90, sigue (en Facebook), ritmo: {youtube, facebook}} */
+  function cobrar(x, ahora) {
+    const n = y => typeof y === 'number' ? y : null, subs = n(x.subs), vistas = n(x.vistas90), sigue = n(x.sigue), paso = subs !== null && vistas !== null && subs >= 500 && vistas >= 3e6 ? 1 : 0, pide = YOUTUBE_PIDE[paso], r = x.ritmo || {};
+    return {
+      facebook: { van: sigue, pide: FACEBOOK_PIDE, falta: sigue === null ? null : Math.max(0, FACEBOOK_PIDE - sigue), llega: llega(sigue, FACEBOOK_PIDE, r.facebook, ahora), da: 'Estrellas', reels: ahora < Date.parse(FACEBOOK_30 + 'T00:00:00-05:00') ? FACEBOOK_30 : null },
+      youtube: { paso: paso + 1, van: subs, pide: pide.gente, falta: subs === null ? null : Math.max(0, pide.gente - subs), llega: llega(subs, pide.gente, r.youtube, ahora), vistas, pide_vistas: pide.vistas, da: pide.da },
+      tiktok: { paga: false },
+    };
+  }
+
+  /** Hasta qué día tiene video cada canal, sin huecos: {canal: {dias: siete, desde hoy, con verdadero donde hay; hasta: cuántos días desde hoy, o null}}. Si el de hoy no está, se cuenta desde mañana. */
+  function asegurados(salidas, ahora) {
+    return Object.fromEntries(CANALES.map(c => {
+      const hay = new Set((salidas || []).filter(s => s.canal === c).map(s => dia(Date.parse(s.hora)) - dia(ahora))), desde = hay.has(0) ? 0 : 1; let i = desde; while (hay.has(i)) i++;
+      return [c, { dias: [...Array(7)].map((_, n) => hay.has(n)), hasta: i > desde ? i - 1 : null }];
+    }));
+  }
+
   const SITIOS = ['tiktok.com', 'facebook.com', 'youtube.com', 'claude.ai', 'elevenlabs.io', 'github.com'];
   function enlaceBueno(e) {
     try {
@@ -146,7 +196,7 @@ const Logica = (() => {
   // Todavía puede arrepentirse. Una hora más lejana que eso es de un reloj que se corrigió: no se espera
   const corre = (p, ahora) => p.desde > ahora && p.desde - ahora <= ARREPENTIRSE;
   const porMandar = (pendientes, ahora) => pendientes.filter(p => !p.enviado && !p.error && !corre(p, ahora));
-  const mensaje = (clave, p) => p.accion === 'pague' ? { clave, accion: 'pague', que: p.que, dia: p.dia, pagado: p.pagado } : p.accion === 'pedir' ? { clave, accion: 'pedir', id: p.id, texto: p.texto } : p.accion === 'decidir' ? { clave, accion: 'decidir', id: p.id, dice: p.dice } : { clave, accion: 'deshacer', id: p.id };
+  const mensaje = (clave, p) => p.accion === 'pague' ? { clave, accion: 'pague', que: p.que, dia: p.dia, pagado: p.pagado } : p.accion === 'pedir' ? { clave, accion: 'pedir', id: p.id, texto: p.texto, ...(p.video && { video: p.video }) } : p.accion === 'decidir' ? { clave, accion: 'decidir', id: p.id, dice: p.dice } : { clave, accion: 'deshacer', id: p.id };
   const mismo = (a, b) => a.accion === b.accion && a.id === b.id;
   const agrega = (pendientes, p) => pendientes.some(x => mismo(x, p)) ? pendientes : [...pendientes, p];
   // Un «no insistas» no se pierde: lo que dictó queda a la vista, para conversarlo
@@ -258,6 +308,6 @@ const Logica = (() => {
     return v;
   }
 
-  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, avisoDe, comoQuedo, conFrescos, conNumeros, corre, cuando, de64, dia, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, tocaLeer, trasEstado, trasMandar, vista };
+  return { ARREPENTIRSE, AVISOS, CANALES, DIA, HORA, MIN, a64, agrega, asegurados, avisoDe, cobrar, comoQuedo, conFrescos, conNumeros, corre, cuando, de64, dia, direccionBuena, edades, enlaceBueno, frases, horaDicha, lee, limpio, manana, mejorVoz, mensaje, nuevoId, numero, ofreceAvisos, pedidos, porMandar, saca, semana, tocaLeer, trasEstado, trasMandar, vista };
 })();
 if (typeof module !== 'undefined') module.exports = Logica;

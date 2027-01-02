@@ -3,6 +3,7 @@
 // En el teléfono queda como «Charla»; en las pruebas entra como módulo.
 'use strict';
 const Charla = (() => {
+  const L = typeof Logica === 'undefined' ? require('./logica.js') : Logica;      // la cuenta del camino a cobrar y de los días asegurados es la misma que la de la hoja: lo que se oye y lo que se ve no se contradicen
   const SEG = 1000, MIN = 60 * SEG, HORA = 60 * MIN, DIA = 24 * HORA, PALABRAS_MAX = 25, FRESCO = 10 * MIN;
   const CORTO = { palabras: 14, letras: 100 };      // más que eso no se contesta de memoria: va entero
   const PEDIDO_MAX = 600, DICTADO_MAX = 3000;       // lo que acepta «pedir» en panel.gs, y lo que se oye antes de cortar: lo que pasa de 600 no se corta, se lleva entero a su chat
@@ -108,7 +109,8 @@ const Charla = (() => {
     ['adios', /\b((me voy|voy) a (dormir|descansar)|hasta manana|chau|chao|adios|nos vemos|descansa)\b/],
     ['razon', /\b(por que|a que se debe|como es posible|como (hago|hacemos|puedo|mejoro|hacer|crezco|logro|llego)|como (lo |la )?(harias|hiciste|haces|has hecho|obtienes|funciona todo)|(tu|el|un) plan\b|(razon|motivo) de|que (puedo|podemos) hacer|que hago para|que (esta|anda) (fallando|pasando)|crecer|explica(me|lo|melo)?|en que consiste|que significa|recomiendas|que tal si|que opinas|que (me )?conviene|para que (quieres|necesitas|es|son|me serviria)|(que|cual) es exactamente|cual es el problema)\b|^(porque|como asi)\b/],
     ['pague', /^(ya |recien )?(lo )?(pague|cancele|abone)( ya)?$|\b(ya|recien) (lo )?(pague|cancele|abone|pagado)\b|^(pague|cancele|abone) |\bpagos? .*\bya (lo hice|esta)\b/],
-    ['cupo', /\b(cupos?|creditos?|unidades|saldo|tokens?)\b/],
+    ['cupo', /\b(cupos?|creditos?|unidades|saldo|tokens?|reservas?)\b/],
+    ['tema', /\btemas?\b|\bde que (va a ser|sera|seran|van a ser|tratara)\b/],
     ['monetizar', /\b(monetiz\w*|(?<!(me|nos|se) (va|van) a )cobrar|me (pagan|pagaran|van a pagar|pague|paga|(empieza|empiezan) a pagar)|ganar|(?<!\bvan? )ganando|gan(o|e|ado) (plata|dinero|algo)|ganancias?|ingresos|plata|dinero|socios|requisitos?)\b/],
     ['gastaste', /\b(has|haz|he|hemos|ha|se ha|se esta|estas) (gastad[oa]|gastando|pagad[oa]|cobrad[oa]|comprad[oa])\b/],
     ['pagos', /\b(pagar(le|la|las)?|pagos?|pagamos|cuest(a|an)|vencen?|vencimientos?|suscripci(on|ones)|mensualidad(es)?|cuotas?|cobros?|(me|nos|se) (cobran?|van? a cobrar)|cobran?|gast(o|os|a|as|amos|ado)|deudas?|debo(?! hacer)|recarga|facturas?|recibos?)\b/],
@@ -118,7 +120,7 @@ const Charla = (() => {
     ['subs', /\b(suscrit\w*|suscrib\w*|suscriptor\w*|seguidor\w*|subs|fans|me (siguen?|sigue)|siguiendo)\b/],
     ['monetizar', /\bpara (llegar a )?(los |las )?(quinientos|500|mil|1000)\b/],
     ['vistas', /\b(vistas?|vistitas|visitas|estadisticas?|(me|lo|los|nos|han|ha) (vio|vieron|ven|ve|visto)|vieron|(estan?|andan?) viendo|cuanta gente|visualizacion\w*|reproduccion\w*|views|alcance|numeros)\b/],
-    ['listos', /\b(cuantos videos(?! (ya |se |me |te |hoy |ayer )*(sali|subi|publi|he |ha |has |hemos |han ))|videos? (listos?|guardados?|por delante|para la semana)|(hay|quedan|tenemos|tienes) (mas )?videos|listos|en cola|para cuantos dias)\b/],
+    ['listos', /\b(cuantos videos(?! (ya |se |me |te |hoy |ayer )*(sali|subi|publi|he |ha |has |hemos |han ))|videos? (listos?|guardados?|por delante|para la semana)|(hay|quedan|tenemos|tienes) (mas )?videos|listos|en cola|para cuantos dias|asegurad[oa]s?|hasta (cuando|que dia) (hay|tengo|tenemos|tienes|alcanzan?|llegan?)( (los|mis))?( videos?)?)\b/],
     ['pedidos', /\b((mi|mis) (pedidos?|encargos?)|lo que (te )?(pedi|dije|encargue|habia pedido)|ya lo hiciste|ya hiciste lo|en que quedo|como va lo de)\b/],
     ['salio', /\b(salio|salieron|publicado|subido|se publico|publicaron|publicaste|subiste|subieron|se subio|colgaron|colgado)\b/],
     ['haciendo', /\b(haciendo|que haces|en que (estas|andas|vas|van)|trabajando|filmando|armando|descansando|despierto|ocupad[oa]|con que video|terminaste|acabaste|ya (termino|acabo)|(termino|acabo) o|(acabe|acabes|termine|termines) (el|ese|con))\b/],
@@ -127,7 +129,7 @@ const Charla = (() => {
     ['necesitas', /\b((me )?necesitas|hago algo|(tengo|tenga|deba|debo) que hacer|deba hacer|debo hacer|hace falta|falta algo|algo pendiente|problemas?|algo (malo|mal)|errores|error|fallas?|rompio|roto|malogr\w*|paso algo|que falta)\b/],
     ['queja', /\bse (ha |han )?(desconect|cay|tranc|trab|colg|malogr|cerr|rompi|borr|apag)\w*|\bno (me |le |se )?(funciona|carga|abre|aparece|suena|ve|oye|escucha|deja|entra)n?\b|\besta (malograd|trabad|caid|rot|colgad)\w*/],
     ['gusta', /^(me (gusta|encanta)n?|(esta|quedo|quedaron|estan) (muy |super )?(bonit[oa]s?|bien|buen[oa]s?|buenaz[oa]|genial|perfect[oa]s?|chevere)|que (bonit[oa]|buen[oa]|chevere|bacan))( (asi|como (esta|quedo|va|estan|quedaron)|mucho|bastante|todo|la aplicacion|el video|los videos))*$/],
-    ['todo', /\b(como (te |les |le )?(va|vas|van|vamos|estamos|estas|esta|estan|anda|andas|andan|andamos|fue|salio|amanecio)( todo| la fabrica| los canales)?|que tal|que hay de|resumen|reporte|informe|novedad(es)?|todo (va )?(bien|en orden|tranquilo)|(esta|sigue|anda|va) (todo )?(funcionando|andando|caminando)( bien| todo)*|(todo funciona|funciona todo)( bien)?|^que (pasa|hay|onda)$|que hay de nuevo|que me cuentas|algo nuevo|como te fue|que (ha )?(pasado|paso|hubo))\b/],
+    ['todo', /\b(como (te |les |le |me |nos )?(va|vas|van|vamos|estamos|estas|esta|estan|anda|andas|andan|andamos|fue|salio|amanecio)( todo| la fabrica| los canales)?|que tal|que hay de|resumen|reporte|informe|novedad(es)?|todo (va )?(bien|en orden|tranquilo)|(esta|sigue|anda|va) (todo )?(funcionando|andando|caminando)( bien| todo)*|(todo funciona|funciona todo)( bien)?|^que (pasa|hay|onda)$|que hay de nuevo|que me cuentas|algo nuevo|como te fue|que (ha )?(pasado|paso|hubo))\b/],
     ['saludo', /^(hola|buenas|buenos dias|buenas tardes|buenas noches|que tal)$/],
     ['ayuda', /\b(ayuda|que (mas )?(puedes|sabes) hacer|que te (puedo|pregunto|digo|pido)|que es esto|para que sirve(s)?|como funciona(s)?|quien (eres|habla|es))\b/],
   ];
@@ -150,8 +152,10 @@ const Charla = (() => {
   const DATO = new Set('el la los las lo un una de del en por para con a al y e o mi mis tu me te se que es son esta estan va van vamos lleva llevo llevamos tengo tenemos hay ya ahora mismo total todo todos todas cada red redes canal canales vistas vista vistitas visitas reproducciones views alcance visualizaciones numeros numero estadisticas suscriptores suscriptor seguidores seguidor subs fans video videos proximo siguiente ultimo mejor mas visto pago pagos pagar suscripciones suscripcion resumen corto rapido breve general informe listos guardados pedido pedidos encargo encargos fecha hora dia mes cia compania salvaje cuanto cuantos cuantas cuanta como hasta tres dos gente nuevos nuevo tanto llego llegue ganamos gane'.split(' ')), SOLO_DATO = ['vistas', 'subs', 'numeros', 'proximo', 'salio', 'pagos', 'listos', 'pedidos', 'mejor', 'haciendo'];
   const VIDEO = /\b(video|short|corto)\b/, COMO_LE_FUE = /\b(como (le )?(va|fue|esta|anda|salio)|cuant\w* (vistas |le |gente )?(tiene|hizo|lleva|sac\w+|vio|vieron|fue)|cuanto hizo|cuantas vistas|que tal)\b/;
   const DIME = /\b(dime|dame|digame|muestrame|ensename|cuentame|pasame|saber|ver|decir|mostrar(me)?|revisa|verifica|averigua|fijate|resumen)\b/, POCO = /\b(tan |muy |que |solo |apenas |tantas )(poc[oa]s?|poquit\w*|\d+)\b/, MALO = /\b(mal|error|raros?|feos?|equivocad\w+|incorrect\w+|sin|no)\b/;
-  const SIGUE_IGUAL = ['vistas', 'subs', 'proximo', 'salio', 'mejor', 'listos', 'monetizar', 'comparar', 'red', 'canal'];
+  const SIGUE_IGUAL = ['vistas', 'subs', 'proximo', 'salio', 'mejor', 'listos', 'monetizar', 'comparar', 'red', 'canal', 'semana', 'tema'];
   // De qué país, de qué edad, hombres o mujeres. «El de la ciudad perdida» no: ese es un video
+  // «Déjame ver el video de hoy»: quiere verlo, no que se cambie nada. «Quiero ver videos más largos» sí es un pedido
+  const VER_VIDEO = /^(?:(?:dejame|quiero|quisiera|puedo|podria|me dejas|necesito|se puede) (?:ver|mirar)|muestrame|ensename|ver|mirar) (?:el |los |mi |mis |ese |este |tu )?(?:ultimo |proximo |siguiente |nuevo )?videos?(?: (?:nuevo|listo|terminado|hecho|antes|ya|que (?:sale|viene|sigue|sube|subes|hiciste|va a salir|vas? a subir|van a subir))\b.*| (?:de |del |en )?(?:el |la )?(?:hoy|manana|tuercas?|llama\w*|tribunal|jueza)\b.*)?$/;
   const PUBLICO = /\b(que|cual|cuales|cuantos) (pais|paises|ciudad|ciudades|edad|edades)\b|\b(pais|paises|ciudad|ciudades|hombres|mujeres)\b.*\b(ven?|vieron|miran?|siguen?)\b|\b(ven?|miran?|siguen?)\b.*\b(hombres|mujeres)\b/;
   // Con una propuesta abierta, sus preguntas son sobre ella: «¿eso qué me aporta?», «¿cómo sería?», «¿cuesta algo?»
   const DE_LA_IDEA = [['idea_ayuda', /\b(para que|que (me |nos )?(aporta|gano|ganamos|beneficia|trae)|de que (me |nos )?(sirve|serviria)|por que (lo |la )?(quieres|propones|dices)|(cual es la|que) (ventaja|beneficio)|en que (me |nos )?(ayuda|beneficia))\b/], ['idea_riesgo', /\b(perjudica|riesgos?|peligro|afecta|cuesta|gasta|gastar|cobran?|quita videos|malo)\b/], ['idea_como', /\b(como (seria|es eso|funciona|lo harias|va a ser|quedaria)|en que consiste|(que|cual) es (eso|exactamente|la propuesta|la idea)|explica(me|lo|melo)?|no (la |lo |te )?entiend[oi]|mas detalles?|de que (se )?trata)\b/]];
@@ -187,6 +191,7 @@ const Charla = (() => {
     if (/^(que|cual) (canal|red|video)\b/.test(t) && /\b(mas|mejor|primero|gana|ganando|adelante)\b/.test(t) && !/\b(menos|peor|sale|sigue|toca)\b/.test(t)) return es('mejor');
     if (/\b((sub\w+|baj\w+) o (sub\w+|baj\w+)|^(sub|baj)(en|an) las vistas$)/.test(t)) return es('comparar');
     if (VIDEO.test(t) && COMO_LE_FUE.test(t) && !/\b(suscri\w+|seguidor\w*|listos|pago\w*)\b/.test(t) || /\bvistas? .*\b(el|la) (video )?del? /.test(t) && !e.canal && !e.red && !e.cuando) return es('video');
+    if (VER_VIDEO.test(t) || VER_VIDEO.test(corto)) return { ...es('proximo'), ver: true };
     if (!larga && manda(t, crudo)) return es('pedido');
     if (PUBLICO.test(t)) return es('duda');      // de eso no llega nada
     if (e.red === 'instagram') return es('instagram');
@@ -202,6 +207,7 @@ const Charla = (() => {
     if (r && r[0] === 'subs' && /\bvistas?\b/.test(t)) return es(e.canal ? 'canal' : e.red ? 'red' : 'numeros');      // las dos cosas de una vez
     if (r && r[0] === 'monetizar' && SERVICIO.some(([, x]) => x.test(t)) && !/\bmonetiz/.test(t)) return es('pagos');
     if (r && r[0] === 'razon' && SERVICIO.some(([, x]) => x.test(t)) && /\b(cuanto|cuando|cuesta|precio)\b/.test(t)) return es('pagos');
+    if (r && r[0] === 'todo' && e.cuando === 'semana' && !e.red) return es('semana');      // «¿cómo le fue a Tuerca esta semana?»
     if (r && r[0] === 'todo' && (e.canal || e.red)) return es(e.canal ? 'canal' : 'red');
     if (r && ['vistas', 'subs', 'numeros'].includes(r[0]) && POCO.test(t)) return es('razon');      // «¡qué pocas vistas!»: no quiere el número, quiere saber por qué
     if (r && SOLO_DATO.includes(r[0]) && !pregunto(t, crudo) && !DIME.test(corto)) {
@@ -210,13 +216,14 @@ const Charla = (() => {
     }
     if (r) return es(r[0]);
     if (!larga && SERVICIO.some(([, x]) => x.test(t)) && /\b(cuanto|cuando|dia|fecha|pag\w+)\b/.test(t)) return es('pagos');
+    if (e.cuando === 'semana' && soloHueco && !e.red) return es('semana');      // «mi semana», «la semana de Tuerca»
     if (e.canal && nombra(CANAL)) return es('canal');
     if (e.red && nombra(RED)) return es('red');
     if (e.cada && soloHueco && /\b(redes|cada red|las tres)\b/.test(t)) return es('vistas');      // «de todo, todas las redes», sin nada antes
     return es('duda');
   }
 
-  const RAPIDAS = ['vistas', 'subs', 'numeros', 'proximo', 'salio', 'canal', 'red', 'monetizar', 'listos', 'haciendo', 'pagos', 'todo', 'mejor', 'comparar', 'necesitas', 'saludo', 'gracias', 'video'];
+  const RAPIDAS = ['vistas', 'subs', 'numeros', 'proximo', 'salio', 'canal', 'red', 'monetizar', 'listos', 'haciendo', 'pagos', 'todo', 'mejor', 'comparar', 'necesitas', 'saludo', 'gracias', 'video', 'semana', 'tema', 'cupo'];
   /** ¿Lo dicho ya es una pregunta corta, entera y clara? Si acaba en «de», «en» o «y», todavía le falta. */
   const clara = t => cuantas(t) > 1 && cuantas(t) <= 9 && RAPIDAS.includes(entiende(t).que) && !/ (de|del|en|la|el|los|las|y|o|con|por|para|a|al|que|un|una|mi|mis|cada|sobre)$|^que (el|la|los|las|me|no|se|llama\w*|tuercas?|tribunal|capi\w*)\b/.test(claro(t));
 
@@ -271,9 +278,11 @@ const Charla = (() => {
     const suma = l => l.every(hay) && l.length ? l.reduce((a, b) => a + b, 0) : null, delCanal = canal => { const l = TRES.map(k => hoyDe(k, canal)).filter(hay); return l.length ? l.reduce((a, b) => a + b, 0) : null; };
     /** Un canal por su lado, día por día: cuánto hizo «hace» tantos días en esa red. null si no se sabe, o si el Panel es de antes y no lo manda. */
     const hizo = (red, canal, hace) => { const y = suyo(red, canal), i = 13 - hace + Math.min(atras(red), 9), n = y && y.dias && i >= 0 && i < 14 ? y.dias[i] : null; return hay(n) ? n : null; };
+    /** Ese día entero de un canal, sumando sus redes. Uno de antes en que solo se sabe lo de TikTok no se cuenta: parecería un día malo. */
+    const suDia = (canal, hace) => { const l = TRES.map(k => hizo(k, canal, hace)); return hace && !hay(l[0]) && !hay(l[1]) || !l.some(hay) ? null : l.filter(hay).reduce((a, b) => a + b, 0); };
     const total = red => { const x = redes[red], l = x && (x.canales || []).map(c => c.vistas).filter(hay); return l && l.length ? l.reduce((a, b) => a + b, 0) : null; };
     const van = TRES.filter(k => hay(hoyDe(k))), solo = van.length && faltan.length ? ` en ${junta(van.map(k => REDES[k]))}` : '';      // falta una red: lo que se suma no es el total. A TikTok no se le espera: casi siempre llega después
-    return { solo, canales, redes, salidas, de, hoyDe, hasta, hastaTodas, cola, faltan, atras, TRES, seg, ayer, hizo, suma, delCanal, total, deHoy, vistas: deHoy && hay(r.vistas) ? r.vistas : null, subs: deHoy && hay(r.subs) ? r.subs : null, vienen: salidas.filter(s => s.ms > ahora && !s.ya), hoy: salidas.filter(s => dia(s.ms) === dia(ahora)) };
+    return { solo, canales, redes, salidas, de, hoyDe, hasta, hastaTodas, cola, faltan, atras, TRES, seg, ayer, hizo, suDia, suma, delCanal, total, deHoy, vistas: deHoy && hay(r.vistas) ? r.vistas : null, subs: deHoy && hay(r.subs) ? r.subs : null, vienen: salidas.filter(s => s.ms > ahora && !s.ya), hoy: salidas.filter(s => dia(s.ms) === dia(ahora)) };
   }
   const canalDe = video => Object.keys(NOMBRES).find(c => String(video || '').startsWith(c + '-')) || null;
   const deMas = l => l.filter(x => hay(x[1])).sort((a, b) => b[1] - a[1]);
@@ -291,10 +300,10 @@ const Charla = (() => {
       const YF = ['youtube', 'facebook'];      // de estas dos se dice también lo que falta; TikTok entra si tiene su número
       if (/\bvideos? (?:de(?:l| la| los| las)?|sobre) (?!hoy|ayer|manana|llama|tuerca|tribunal|you|face|tik|la jueza|capi|mis|todos)\w/.test(e.dicho)) return null;      // por video no hay números: mejor decirlo que dar los del canal
       if (e.cuando === 'ayer' || e.cuando === 'semana') {      // cada canal con lo suyo; de la red que no se sabe, se dice que falta
-        // en la semana, TikTok no entra: de sus días de antes no se sabe lo de cada canal
-        const ayer = e.cuando === 'ayer', reds = e.red ? [e.red] : ayer ? d.TRES : YF, hace = ayer ? [1] : [0, 1, 2, 3, 4, 5, 6], junto = l => { const x = l.filter(hay); return x.length ? x.reduce((a, b) => a + b, 0) : null; };
-        const quienes = e.canal ? [e.canal] : Object.keys(NOMBRES), van = deMas(quienes.map(c => [c, junto(reds.flatMap(k => hace.map(h => d.hizo(k, c, h))))])), dias = hace.filter(h => reds.some(k => quienes.some(c => hay(d.hizo(k, c, h))))).length;
-        const sin = (e.red ? [] : d.TRES).filter(k => !reds.includes(k) || !quienes.some(c => hay(d.hizo(k, c, 1)))).map(k => REDES[k]);
+        // en la semana, TikTok entra con los días que se saben, igual que en la hoja de cada canal
+        const ayer = e.cuando === 'ayer', reds = e.red ? [e.red] : d.TRES, hace = ayer ? [1] : [0, 1, 2, 3, 4, 5, 6], junto = l => { const x = l.filter(hay); return x.length ? x.reduce((a, b) => a + b, 0) : null; };
+        const quienes = e.canal ? [e.canal] : Object.keys(NOMBRES), van = deMas(quienes.map(c => [c, e.red || ayer ? junto(reds.flatMap(k => hace.map(h => d.hizo(k, c, h)))) : junto(hace.map(h => d.suDia(c, h)))])), dias = hace.filter(h => reds.some(k => quienes.some(c => hay(d.hizo(k, c, h))))).length;
+        const sin = (e.red ? [] : d.TRES).filter(k => !quienes.some(c => hace.some(h => hay(d.hizo(k, c, h))))).map(k => REDES[k]);
         if (van.length && (ayer || dias > 1)) return `${ayer ? 'Ayer' : `En ${dias} días`}${e.red ? ` en ${REDES[e.red]}` : sin.length ? `, sin ${junta(sin)}` : ''}: ${cuales(van)}.${ayer ? '' : ' Es lo que llevo contado.'}`;
       }
       if (e.cuando === 'ayer') {
@@ -329,6 +338,18 @@ const Charla = (() => {
       if (!l.length) return hay(d.vistas) ? `${numero(d.vistas)} hoy.` : 'Todavía no tengo las vistas de hoy.';
       const partes = junta(l.map(([k, n]) => `${numero(n)} en ${REDES[k]}`)), s = l.reduce((a, x) => a + x[1], 0);
       return d.cola(`${l.length > 1 && (!hay(d.vistas) || s === d.vistas) ? `${numero(s)} hoy: ` : 'Hoy, '}${partes}.${falta}`);      // si las partes no suman lo de la pantalla, no se dice un total que se contradiga
+    },
+    /** La semana de un canal: lo que sumó, su gente nueva y su mejor día. Sin canal, cada uno lo suyo. */
+    semana(r, d, e, ahora) {
+      if (!e.canal) return RESPONDE.vistas(r, d, { ...e, cuando: 'semana' }, ahora);
+      const dias = [0, 1, 2, 3, 4, 5, 6].map(h => d.suDia(e.canal, h)), van = dias.filter(hay); if (van.length < 2) return null;
+      const top = dias.reduce((m, n, h) => n > 0 && (m === null || n > dias[m]) ? h : m, null), gente = YF_.map(k => { const y = ((d.redes[k] || {}).canales || []).find(c => c.canal === e.canal); return y && y.gente ? y.gente.semana : null; }).filter(hay), nueva = gente.length ? gente.reduce((a, b) => a + b, 0) : 0;
+      return con(`${NOMBRES[e.canal]}, en ${van.length} días: ${numero(van.reduce((a, b) => a + b, 0))} vistas${nueva > 0 ? ` y ${numero(nueva)} ${nueva === 1 ? 'persona nueva' : 'personas nuevas'}` : ''}.`, top === null ? '' : ` Su mejor día, ${queDia(ahora - top * DIA, ahora)}, con ${numero(dias[top])}.`);
+    },
+    /** En qué tema va y cuál sigue. Sin canal, lo que se está haciendo; si ahora no hay ninguno, lo que sigue en el primero que tenga. */
+    tema(r, d, e) {
+      if (!r.temas) return null; const t = c => r.temas[c] || {}, suyo = c => [t(c).haciendo && `${t(c).cambio ? 'Le hago tu cambio a' : 'Ahora hago'} ${titulo(t(c).haciendo, NOMBRE_ENTERO)}, en ${NOMBRES[c]}.`, t(c).sigue && `${t(c).haciendo ? 'Después' : `En ${NOMBRES[c]} sigue`} ${titulo(t(c).sigue, NOMBRE_ENTERO)}.`].filter(Boolean);
+      const quien = e.canal || Object.keys(NOMBRES).find(c => t(c).haciendo) || ['soplon', 'llamastro', 'tribunal'].find(c => t(c).sigue), l = quien ? suyo(quien) : []; return l.length ? l.join(' ') : e.canal ? `De ${NOMBRES[e.canal]} todavía no hay tema.` : null;
     },
     numeros: (r, d) => { const l = cada(d.delCanal); return l.length && d.canales.length ? `Hoy${d.solo}, ${cuales(l)} vistas. Suscriptores: ${junta(d.canales.map(c => `${NOMBRES[c.canal]} ${numero(c.subs)}`))}.` : null; },
     subs(r, d, e) {
@@ -399,23 +420,32 @@ const Charla = (() => {
       const este = l.filter(x => x.canal === l[0].canal && x.llano.slice(0, 18) === l[0].llano.slice(0, 18)), van = Object.values(Object.fromEntries(este.map(x => [x.red, x]))).sort((a, b) => b.vistas - a.vistas);
       return `${titulo(l[0].titulo, NOMBRE_ENTERO)}: ${junta(van.map(x => `${numero(x.vistas)} en ${REDES[x.red]}`))}.`;
     },
-    monetizar(r, d, e) {
-      const c = d.canales.find(x => x.canal === e.canal) || (e.canal ? null : d.canales[0]); if (!c) return null;
-      const subs = Math.max(0, (c.subs < 500 ? Math.min(500, r.meta.pide_subs) : r.meta.pide_subs) - c.subs), vistas = hay(r.meta.pide_vistas) && hay(c.vistas90) ? Math.max(0, r.meta.pide_vistas - c.vistas90) : null;
-      if (!subs && vistas === 0) return `${NOMBRES[c.canal]} ya llega. Hay que pedirlo en YouTube.`;
-      const faltan = [subs ? `${numero(subs)} suscriptores` : '', vistas ? `${numero(vistas)} de vistas en noventa días` : ''].filter(Boolean); if (!faltan.length) return null;
-      return `${c.peldano < 2 ? 'Falta mucho. ' : ''}A ${NOMBRES[c.canal]}${e.canal ? '' : ', el primero,'} le faltan ${junta(faltan)}.${vistas === null && subs ? ' Después, las vistas.' : ''}`;
+    /** Cuánto falta para cobrar, red por red: la misma cuenta que enseña la hoja de cada canal. Si no dice de cuál, el que va primero. */
+    monetizar(r, d, e, ahora) {
+      if (e.red === 'tiktok') return 'En Perú, TikTok todavía no paga por vistas.';
+      const suyo = (k, c) => ((d.redes[k] || {}).canales || []).find(x => x.canal === c) || {}, mes = (k, c) => (suyo(k, c).gente || {}).mes, de = c => { const y = d.canales.find(x => x.canal === c) || {}; return L.cobrar({ subs: y.subs, vistas90: y.vistas90, sigue: d.seg('facebook', c), ritmo: { youtube: mes('youtube', c), facebook: mes('facebook', c) } }, ahora); };
+      const y = e.canal || (d.canales[0] || {}).canal, f = e.canal || (cada(c => d.seg('facebook', c))[0] || [])[0], quien = c => `${NOMBRES[c]}${e.canal ? '' : ', el primero,'}`;
+      const paso = (x, que) => !x.llega || !/\bcuando\b/.test(e.dicho) ? '' : x.llega.quieto ? ' Estos días no creció.' : ` ${que}, a este paso, ${x.llega.lejos ? 'en más de tres años' : `en ${x.llega.dicho}`}.`;      // la gente se puede calcular; las vistas que pide YouTube, no: por eso se dice de qué es esa fecha
+      const yt = y && de(y).youtube, fb = f && de(f).facebook;
+      if (e.red === 'facebook') return !fb || fb.falta === null ? null : fb.falta ? con(`A ${quien(f)} le faltan ${numero(fb.falta)} seguidores para las Estrellas de Facebook.`, paso(fb, 'Los') || ' Por los reels paga solo con invitación.').replace(/ Los, a este paso, /, ' A este paso, ') : `${NOMBRES[f]} ya llega a las Estrellas de Facebook. Hay que pedirlas.`;
+      if (!yt || yt.falta === null) return null;
+      if (!e.red && e.cada && fb && fb.falta) return corta(`En YouTube, a ${NOMBRES[y]} le faltan ${numero(yt.falta)} suscriptores. En Facebook, a ${NOMBRES[f]}, ${numero(fb.falta)} seguidores. TikTok no paga por vistas.`);
+      const vistas = hay(yt.vistas) ? Math.max(0, yt.pide_vistas - yt.vistas) : null, faltan = [yt.falta ? `${numero(yt.falta)} suscriptores` : '', vistas ? `${numero(vistas)} de vistas en noventa días` : ''].filter(Boolean);
+      if (!faltan.length) return vistas === null ? null : `${NOMBRES[y]} ya llega. Hay que pedirlo en YouTube.`;
+      return con(`A ${quien(y)} le faltan ${junta(faltan)}.`, paso(yt, 'Los suscriptores') || (vistas === null && yt.falta ? ' Después, las vistas.' : ''));
     },
-    listos(r, d, e) {
+    listos(r, d, e, ahora) {
       const l = r.listos; if (!l || !e.canal && !Object.keys(NOMBRES).every(c => hay(l[c]))) return null;
-      if (e.canal) return hay(l[e.canal]) ? `${NOMBRES[e.canal]} tiene ${l[e.canal] || 'cero'} por delante.` : null;
-      const van = Object.keys(NOMBRES).map(c => [c, +l[c] || 0]), t = van.reduce((a, x) => a + x[1], 0);
-      return `${t} por delante: ${junta(van.map(([c, n]) => `${n} de ${NOMBRES[c]}`))}.`;
+      // hasta qué día alcanzan, sin huecos: «Tuerca y Llamastro, hasta el lunes»
+      const a = r.salidas ? L.asegurados(r.salidas, ahora) : {}, hasta = c => a[c] && a[c].hasta !== null ? queDia(ahora + a[c].hasta * DIA, ahora) : null;
+      if (e.canal) return hay(l[e.canal]) ? `${NOMBRES[e.canal]} tiene ${l[e.canal] || 'cero'} por delante${hasta(e.canal) ? `: alcanzan hasta ${hasta(e.canal)}` : ''}.` : null;
+      const van = Object.keys(NOMBRES).map(c => [c, +l[c] || 0]), t = van.reduce((x, y) => x + y[1], 0), dias = {}; for (const c of Object.keys(NOMBRES)) if (hasta(c)) (dias[hasta(c)] ||= []).push(NOMBRES[c]);
+      return con(`${t} por delante: ${junta(van.map(([c, n]) => `${n} de ${NOMBRES[c]}`))}.`, Object.keys(dias).length ? ` ${Object.entries(dias).map(([x, l]) => `${junta(l)}, hasta ${x}`).join('. ')}.` : '');
     },
     haciendo(r, d, e, ahora) {
       if (r.trabaja === undefined) return null;
       const w = r.trabaja, ms = w && Date.parse(w.desde), desde = ms ? `, desde ${aLas(ms).slice(2)}` : '', c = w && (w.canal || canalDe(w.video));
-      return !w ? 'Ahora nada. El próximo video empieza solo.' : `${c ? `Un video de ${NOMBRES[c]}` : 'Un video'}${desde}.`;
+      const que = c && r.temas && r.temas[c] && r.temas[c].haciendo; return !w ? 'Ahora nada. El próximo video empieza solo.' : con(`${c ? `Un video de ${NOMBRES[c]}` : 'Un video'}${desde}.`, que ? ` Se llama ${titulo(que, NOMBRE_ENTERO)}.` : '');
     },
     mejor(r, d, e, ahora) {
       if (e.cuando === 'ayer' && !/\b(canal|canales|red|redes|donde)\b/.test(e.dicho)) { const x = ['youtube', 'facebook'].flatMap(k => ((d.redes[k] || {}).ultimos || []).filter(y => hay(y.vistas) && NOMBRES[y.canal] && (!e.canal || y.canal === e.canal) && (!e.red || k === e.red) && dia(Date.parse(y.salio)) === dia(ahora) - 1).map(y => ({ ...y, red: k }))).sort((a, b) => b.vistas - a.vistas)[0]; return x ? `De los de ayer, ${titulo(x.titulo, NOMBRE_ENTERO)}: ${numero(x.vistas)} en ${REDES[x.red]}.` : null; }
@@ -470,11 +500,17 @@ const Charla = (() => {
     aqui_estoy: () => 'Aquí estoy. Dime.', espera: () => 'Te espero.', listo: () => 'Listo.', dejalo: () => 'Está bien, lo dejo.', perdon: () => 'Perdón. Dímelo de otra forma.', luego: () => 'Está bien. Ahí te espera.', no_pague: () => 'Está bien. Sigue pendiente.', no_gusta: () => '¿Qué le cambio? Dímelo todo junto.',
     hora: (r, d, e, ahora) => `${lima(ahora).getUTCHours() % 12 === 1 ? 'Es' : 'Son'} ${aLas(ahora).slice(2)}.`, fecha: (r, d, e, ahora) => `Hoy es ${SEMANA[lima(ahora).getUTCDay()]} ${lima(ahora).getUTCDate()}.`, ayuda: () => 'Pregúntame por vistas, seguidores, videos o pagos. O pídeme un cambio.',
     sigue: () => 'Sigo. Si te necesito, te aviso.', adios: () => 'Descansa. Yo sigo, y si te necesito te aviso.', gusta: () => '¡Qué bueno!', nose: () => 'Sin apuro. Aquí te espera.',
-    cupo: () => null, gastaste: () => null, pague: () => null,
+    /** Cuánto queda de lo que se gasta haciendo videos, y cuándo se llena. Va por lo que hace cada cosa, no por su marca. */
+    cupo(r, d, e, ahora) {
+      if (!r.reservas || !r.reservas.length) return null; const de = { google: 'filmar', elevenlabs: 'voces', chatgpt: 'revisar', claude: 'pensar' }[halla(SERVICIO, e.dicho)], l = r.reservas.filter(x => !de || x.que === de), QUE = { filmar: 'Para filmar', voces: 'Para las voces', revisar: 'Para revisar', pensar: 'Lo de pensar' };
+      const llena = x => x.llena ? queDia(Date.parse(x.llena.length > 10 ? x.llena : x.llena + 'T12:00:00-05:00'), ahora) : '', dice = (x, largo) => hay(x.queda) ? `${QUE[x.que]}, ${Math.round(x.queda * 100)} %${largo && llena(x) ? `; se llena ${llena(x)}` : ''}.` : llena(x) ? `${QUE[x.que]} se renueva ${llena(x)}.` : '';
+      const van = l.map(x => dice(x, l.length === 1 || hay(x.queda) && x.queda < .2)).filter(Boolean); return van.length ? van.reduce((a, b) => con(a, ' ' + b)) : null;
+    },
+    gastaste: () => null, pague: () => null,
   };
 
   // ── Lo que ve mientras la fábrica trabaja en lo suyo. «va» lo dice el vigilante ──
-  const ESPERA = { ya: 'Lo estoy viendo. Te contesto aquí.', turno: 'Estoy con un video. Apenas acabe lo veo.', fila: 'Estoy con otra cosa. Este sigue.', prueba: 'Estoy probando un cambio. Después sigue este.', manana: 'Hoy ya no alcanza. Este sigue mañana.', cupo: 'Esta semana ya no alcanza. Lo hago la próxima.', videos: 'Primero junto videos. Después lo hago.', tanda: 'Lo hago con el próximo video.', apagado: 'Eso lo vemos en tu chat.' };
+  const ESPERA = { ya: 'Lo estoy viendo. Te contesto aquí.', turno: 'Estoy con un video. Apenas acabe lo veo.', fila: 'Estoy con otra cosa. Este sigue.', prueba: 'Estoy probando un cambio. Después sigue este.', manana: 'Hoy ya no alcanza. Este sigue mañana.', cupo: 'Esta semana ya no alcanza. Lo hago la próxima.', videos: 'Primero junto videos. Después lo hago.', tanda: 'Lo hago con el próximo video.', cambio: 'Anotado. Empiezo a cambiarlo en un rato.', apagado: 'Eso lo vemos en tu chat.' };
   /** Con los avisos activados, y un Panel que avisa cuando le contestan, no hace falta que se quede mirando. */
   const teAviso = (t, avisa) => avisa ? t.replace('Te contesto aquí', 'Te aviso') : t;
 

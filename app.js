@@ -83,10 +83,10 @@ let reloj; function di(t) { I('dicho').textContent = t; I('dicho').className = '
 
 // ── Hablar con el vigilante ──
 let enCamino = null, enLectura = null;      // la pregunta que va viajando, y la que pide leer las redes: al volver se sueltan y se hacen otras, porque el teléfono pudo dejarlas congeladas
-async function llama(datos, url = lee('panel')) {
-  const mira = ['estado', 'refrescar'].includes(datos.accion), corte = new AbortController(), t = setTimeout(() => corte.abort(), datos.accion === 'refrescar' ? 45000 : 25000);
+async function llama(datos, url = lee('panel'), suelta) {
+  const mira = ['estado', 'refrescar', 'vista'].includes(datos.accion), corte = new AbortController(), t = setTimeout(() => corte.abort(), ['refrescar', 'vista'].includes(datos.accion) ? 45000 : 25000);
   if (!L.direccionBuena(url)) return { ok: false, que: 'sin_clave' };
-  if (datos.accion === 'estado') enCamino = corte;
+  if (datos.accion === 'estado') enCamino = corte; suelta?.addEventListener('abort', () => corte.abort());
   if (datos.accion === 'refrescar') enLectura = corte;
   try {
     const r = await fetch(url, { method: 'POST', body: JSON.stringify(datos), keepalive: !mira, cache: 'no-store', referrerPolicy: 'no-referrer', signal: corte.signal });
@@ -98,7 +98,7 @@ async function hayInternet() {
   if (navigator.onLine === false) return false;
   try { return (await fetch('manifest.webmanifest?hay=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(8000) })).ok; } catch (e) { return false; }
 }
-let andando = null, otra = false;
+let andando = null, otra = false; const recien_pedidos = new Map();      // los cambios que acaba de pedir, hasta que el Panel los nombre: {número: video}
 function pregunta() {
   if (andando) { otra = true; return andando; }
   andando = (async () => { do { otra = false; let repite = false; try { repite = await vuelta(); } catch (e) { console.error(e); } if (!repite) primera = false; pinta(); } while (otra); })().finally(() => { andando = null; refresca(); });
@@ -107,6 +107,7 @@ function pregunta() {
 function pon_estado(llego) {
   const bueno = ultimo ? L.conFrescos(llego, ultimo.r) : llego;
   vacias = 0; tropiezo = false; red = 'bien'; if (!union().clave) aviso = null;
+  for (const x of bueno.pedidos || []) recien_pedidos.delete(x.id);
   pon('ultimo', ultimo = { r: bueno, recibido: Date.now() });
   if (bueno.pagos && bueno.pagos.length) {      // al llegar la fecha que sigue, se guarda la que ya pasó: de ahí sale «¿Pagaste…?»
     const antes = lee('cobros') || {}, hoy_ = new Date(Date.now() - 5 * L.HORA).toISOString().slice(0, 10), junto = p => { const a = antes[p.que] || {}; return [p.que, { ...p, visto: Date.now(), paso: a.dia && a.dia < p.dia && a.dia < hoy_ ? a.dia : a.paso || null }]; };
@@ -140,6 +141,7 @@ async function vuelta() {
     const r = await llama(L.mensaje(clave, p));
     if (r.que === 'sin_clave') break;
     if (r.que === 'red') continue;                 // uno trabado no frena a los de atrás ni deja sin preguntar el estado
+    if (r.que === 'negado') recien_pedidos.delete(p.id);
     pon('pendientes', L.trasMandar(pendientes(), p, r)); pinta();
   }
   const r = await llama({ clave, accion: 'estado' }), bueno = r.ok && L.limpio(r);
@@ -271,16 +273,16 @@ function datos() {
     const x = r.redes && r.redes[k] || {}, dias = x.dias || Array(14).fill(null), can = x.canales || [], lento = k === 'tiktok', atras = lento && x.hora ? Math.max(0, L.dia(ahora) - L.dia(Date.parse(x.hora))) : 0, vale = lento && x.hora ? atras < 2 : fresco;
     redes[k] = { lento, atras, hora: x.hora || null, vistas_hoy: vale ? x.hoy ?? null : null, ayer: vale ? x.ayer ?? null : null, ganados_hoy: fresco ? x.seg_hoy ?? null : null, seguidores: x.seg ?? null, falta: x.falta || null, mejor: x.mejor || null,
       dias: paso > 0 && !(lento && x.hora) ? [...dias.slice(paso, -1), null, ...Array(Math.min(14, paso)).fill(null)].slice(-14) : dias,
-      canales: [...can, ...L.CANALES.filter(c => !can.some(o => o.canal === c)).map(c => ({ canal: c }))].map(c => ({ canal: c.canal, hoy: vale ? c.hoy ?? null : null, seguidores: c.seg ?? null, vistas: c.vistas ?? null, ganados: fresco ? c.seg_hoy ?? null : null, dias: c.dias || null, mejor: c.mejor || null })) };
+      canales: [...can, ...L.CANALES.filter(c => !can.some(o => o.canal === c)).map(c => ({ canal: c }))].map(c => ({ canal: c.canal, hoy: vale ? c.hoy ?? null : null, seguidores: c.seg ?? null, vistas: c.vistas ?? null, ganados: fresco ? c.seg_hoy ?? null : null, dias: c.dias || null, mejor: c.mejor || null, gente: c.gente || null })) };
     // y mientras no se sepa ni eso, el total de sus videos de los últimos 30 días
     redes[k].total = lento && redes[k].vistas_hoy == null ? suma(redes[k].canales.map(c => c.vistas)) : null;
   }
   const crudas = r.salidas || (r.proximo && r.proximo.canal ? [{ canal: r.proximo.canal, hora: r.proximo.hora, titulo: '', salio: false }] : []);
-  const sal = crudas.map(s => ({ ...s, ms: Date.parse(s.hora) })).filter(s => C[s.canal] && s.ms).sort((a, b) => a.ms - b.ms), pon1 = s => ({ ms: s.ms, canal: s.canal, titulo: s.titulo || '', cuando: L.cuando(s.hora, ahora), dia: L.cuando(s.hora, ahora).split(' ')[0], hora: horaDe(s.ms), dicha: L.horaDicha(s.hora, ahora), ya: s.salio === true });
+  const sal = crudas.map(s => ({ ...s, ms: Date.parse(s.hora) })).filter(s => C[s.canal] && s.ms).sort((a, b) => a.ms - b.ms), pon1 = s => ({ ms: s.ms, video: s.video || null, v: s.v || '', canal: s.canal, titulo: s.titulo || '', cuando: L.cuando(s.hora, ahora), dia: L.cuando(s.hora, ahora).split(' ')[0], hora: horaDe(s.ms), dicha: L.horaDicha(s.hora, ahora), ya: s.salio === true });
   const idos = marcados();
   /* cada canal con lo suyo: sus tres redes, sus días y su video con más vistas. Nada se suma con otro canal */
   const canal = Object.fromEntries(CAN.map(c => {
-    const suyas = Object.fromEntries(REDES.map(k => { const x = redes[k], y = x.canales.find(o => o.canal === c), corre = x.lento ? x.atras : paso; return [k, { red: k, lento: x.lento, atras: x.atras, hora: x.hora, falta: x.falta, hoy: y.hoy, seguidores: y.seguidores, ganados: y.ganados, vistas: y.vistas, dias: y.dias && (corre > 0 ? [...y.dias.slice(corre, x.lento ? 14 : 13), ...Array(Math.min(14, corre) + (x.lento ? 0 : 1)).fill(null)].slice(-14) : y.dias) }]; }));      // lo que iba ayer a las diez no es lo de ayer: ese día queda sin saberse. TikTok sí manda días enteros
+    const suyas = Object.fromEntries(REDES.map(k => { const x = redes[k], y = x.canales.find(o => o.canal === c), corre = x.lento ? x.atras : paso; return [k, { red: k, lento: x.lento, atras: x.atras, hora: x.hora, falta: x.falta, hoy: y.hoy, seguidores: y.seguidores, ganados: y.ganados, vistas: y.vistas, gente: y.gente, dias: y.dias && (corre > 0 ? [...y.dias.slice(corre, x.lento ? 14 : 13), ...Array(Math.min(14, corre) + (x.lento ? 0 : 1)).fill(null)].slice(-14) : y.dias) }]; }));      // lo que iba ayer a las diez no es lo de ayer: ese día queda sin saberse. TikTok sí manda días enteros
     const van = REDES.filter(k => suyas[k].hoy != null && !suyas[k].atras), hoy = suma(van.map(k => suyas[k].hoy));
     // un día se sabe si YouTube o Facebook lo contaron; el de hoy es lo que se ve en el círculo
     const dias = [...Array(14)].map((_, i) => { const d = Object.fromEntries(REDES.map(k => [k, i === 13 ? van.includes(k) ? suyas[k].hoy : null : suyas[k].dias ? suyas[k].dias[i] : null])); return d.youtube == null && d.facebook == null && !(i === 13 && van.length) ? null : { ...d, suma: suma(REDES.map(k => d[k])) }; });
@@ -292,6 +294,7 @@ function datos() {
     gente: redes.youtube.seguidores ?? suma(v.meta.map(c => c.subs)),
     redes, salio: sal.filter(s => s.salio === true && L.dia(s.ms) === L.dia(ahora)).map(pon1), proximos: sal.filter(s => s.salio !== true && s.ms > ahora - 30 * L.MIN).slice(0, 9).map(pon1),
     meta: { pide: v.meta[0] ? v.meta[0].pide : 500, canales: v.meta.length ? v.meta : L.CANALES.map(c => ({ canal: c, subs: null })) },
+    temas: r.temas || null, reservas: r.reservas || [], asegurados: r.salidas ? L.asegurados(r.salidas, ahora) : null, trabaja: r.trabaja || null, pedidos: r.pedidos || [],
     pagos: cobros(r.pagos || [], ahora).map(p => cuota(p, idos, ahora)).sort((a, b) => a.faltan - b.faltan),
   };
 }
@@ -379,7 +382,7 @@ const PAGINA = {
     return `<div class="alto ${h.pide ? 'pide' : ''}" style="--c:${h.c}"><h1 class="titulo" style="${letraTitulo(h.titulo)}">${h.titulo}</h1><div class="acciones">${h.pide || ''}</div></div>
     ${tres.length ? `<div class="numeros" style="--n:${tres.length}"><p>${rotulo_inicio()}</p>${tres.map(c => `<button class="numero" data-ir="${c}" style="--c:${COLOR[c]}"><span class="cifra" style="font-size:${letra}rem">${ico('ojo')}${hueso(D.canal[c].hoy, 6)}</span><span class="que">${NOMBRE[c]}</span></button>`).join('')}</div>` : ''}
     ${corren ? `<div class="tarjeta carrera"><div>${carriles}</div><div class="meta"><svg aria-hidden="true"><use href="#moneda"/></svg>${num(D.meta.pide)}</div></div>` : ''}
-    ${dice || carga() ? `<button class="tarjeta fila ${chicas.length > 2 || dice.length > 12 ? 'muchos' : ''}" ${pr || salio.length ? `data-visor="${pr ? salio.length : 0}"` : ''}>${dice ? `${pr ? `<span class="mira">${cara(pr.canal)}</span>` : ''}<span class="cuando">${seguro(dice)}</span><span class="salio">${chicas.join('')}</span>` : '<span class="hueso"></span><span class="hueso"></span>'}</button>` : ''}`;
+    ${dice || carga() ? `<button class="tarjeta fila ${chicas.length > 2 || dice.length > 12 ? 'muchos' : ''}" ${pr || salio.length ? `data-visor="${pr ? salio.length : 0}"` : ''}>${dice ? `${pr ? `<span class="mira">${cara(pr.canal, pr.video ? `<span class="se-ve">${ico('oir')}</span>` : '')}</span>` : ''}<span class="cuando">${seguro(dice)}</span><span class="salio">${chicas.join('')}</span>` : '<span class="hueso"></span><span class="hueso"></span>'}</button>` : ''}`;
   },
   pagos() {
     const p = pagado || D.pagos[0], q = D.pagos.filter(x => p && x.que !== p.que), ya = pagado || tocaPagar(); if (!p) return '<div class="debe"></div>';
@@ -540,7 +543,10 @@ function pinta() {
   D = datos(); app.dataset.estado = v.dibujo === 'espera' && v.color === 'mute' ? 'carga' : v.frase === 'Sin internet' && v.color === 'mute' ? 'sin' : 'ok'; app.toggleAttribute('data-pago', manda_pago() || !!pagado);
   const f = JSON.stringify([D, v, !!pagado, CAN.map(c => [rotulo_canal(c), rotulo_inicio(), REDES.map(r => bajo_red(D.canal[c].redes[r], D.canal[c]))])]);      // los rótulos cambian con la hora aunque los números sean los mismos
   if (f !== firma && !ocupada()) { firma = f; arma_todo(); }
+  if (abierta && !abierta.suena && !dedos) { pinta_hoja(); pide_fotos(); }
+  if (app.dataset.visor && !app.dataset.charla && !dedos) al_dia_visor();
   turnos(); const n = !app.dataset.charla && !!sinLeer().length, h = $('.hablame'); if (h.classList.contains('nuevo') !== n) { h.classList.toggle('nuevo', n); h.innerHTML = n ? ico('oir') + 'Te contesté' : ico('mic') + 'Háblame'; }
+  festeja();
 }
 
 /* ═════════ la voz: la del teléfono, por frases, y solo suena si arranca con un toque ═════════ */
@@ -592,11 +598,97 @@ function que_cuenta() {
   const p = PAG[hoy]; if (p === 'inicio') return heroe().oir; if (C[p]) return dice_canal(p);
   return pagado ? `${pagado.que}: pagado.` : D.pagos[0] ? (tarde(D.pagos[0]) ? '¿Ya pagaste? ' : 'Lo próximo es ') + dice_pago(D.pagos[0]) + (escrito ? D.pagos.slice(1).map(x => ' ' + dice_pago(x)).join('') : '') : 'Todavía no tengo tus pagos.';
 }
-/* el librito: lo mismo, escrito, con una frase por renglón. En Inicio, además, cómo va cada canal. Leer una idea vale igual que oírla */
+/* ═════════ la hoja: los mismos números, con gráficos, para leer en el bus («con sus grafiquitos, como una aplicación profesional», 2-01-2027) ═════════
+   Cada canal con lo suyo; la de Inicio, el resumen de todo; la de Pagos, los suyos. Los dibujos los hace hoja.js; aquí se junta lo que enseñan y lo que se oye */
+const LETRA_DIA = ['D', 'L', 'M', 'M', 'J', 'V', 'S'], MESES = Object.values(MES), minuto = ms => { const u = new Date(ms - 5 * L.HORA); return u.getUTCHours() * 60 + u.getUTCMinutes(); };
+/* «Lunes 4» si es de esta semana; si no, «24 de enero» */
+function fecha_corta(iso) { const ms = Date.parse(iso.length > 10 ? iso : iso + 'T12:00:00-05:00'), u = new Date(ms - 5 * L.HORA), n = L.dia(ms) - L.dia(Date.now()); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n > 0 && n < 7 ? `${LARGO[u.getUTCDay()]} ${u.getUTCDate()}` : `${u.getUTCDate()} de ${MESES[u.getUTCMonth()]}`; }
+const faltan_min = ms => { const n = Math.max(0, Math.round((ms - Date.now()) / L.MIN)), h = n / 60 | 0; return n < 1 ? 'ya sale' : `en ${h ? `${h} h${n % 60 && h < 12 ? ` ${n % 60} min` : ''}` : `${n} min`}`; };
+/* la copia chica de cada video, para verlo antes de que salga: la trae el robot por el Panel, en pedazos. Solo de los que todavía no salen */
+const trae = (video, tipo, parte = 0, suelta) => llama({ clave: lee('clave'), accion: 'vista', video, tipo, parte }, undefined, suelta), de_video = x => ({ video: x.video, v: x.v, titulo: x.titulo, dia: x.dia, hora: x.hora, pm: manana_(x.ms) ? 'am' : 'pm' });
+const CAMBIO = 5 * L.HORA, pidio = video => !!video && (D.pedidos.some(p => p.video === video && ['anotado', 'espera', 'haciendo', 'tanda'].includes(p.estado)) || pendientes().some(p => p.video === video && !p.error) || [...recien_pedidos.values()].includes(video));
+/* hasta qué hora se puede pedir un cambio: cinco horas antes de que salga, como lo cuenta el Panel */
+const hasta_cambio = x => { const ms = x.ms - CAMBIO, d = L.dia(ms) - L.dia(Date.now()); return ms <= Date.now() ? null : `${d ? d === 1 ? 'mañana ' : `${LARGO[new Date(ms - 5 * L.HORA).getUTCDay()].toLowerCase()} ` : ''}${horaDe(ms)} ${manana_(ms) ? 'am' : 'pm'}`; };
+function ficha_de(c) {
+  const x = D.canal[c], R = x.redes, m = ((ultimo && ultimo.r.meta || {}).canales || []).find(y => y.canal === c) || {}, gente = { youtube: R.youtube.gente, facebook: R.facebook.gente }, mes = k => gente[k] && gente[k].mes, p = x.proximo;
+  const s = L.semana(x.dias, gente), co = L.cobrar({ subs: R.youtube.seguidores ?? m.subs, vistas90: m.vistas90, sigue: R.facebook.seguidores, ritmo: { youtube: mes('youtube'), facebook: mes('facebook') } }, Date.now());
+  return { canal: c, nombre: NOMBRE[c], color: COLOR[c], cara: C[c].cara, internet: app.dataset.estado !== 'sin',
+    hoy: { total: x.hoy, rotulo: rotulo_canal(c), redes: Object.fromEntries(REDES.map(k => { const z = R[k]; return [k, { hoy: z.atras ? null : z.hoy, antes: z.atras ? z.hoy : null, cuando: z.atras ? 'ayer' : null, gente: z.seguidores, nueva: z.ganados, hora: z.hoy != null && !z.atras && pasada(z) ? a_las(z).replace(/^a las? /, '') : null }]; })) },
+    dias: x.dias.slice(-7).map((d, i) => { const hace = 6 - i; return { ...(d || { youtube: null, facebook: null, tiktok: null, suma: null }), nombre: ['Hoy', 'Ayer'][hace] || LETRA_DIA[enLima(hace).getUTCDay()], largo: nombre_dia(hace, { atras: 0 }) }; }),
+    semana: { ...s, mejor: s.mejor && { ...s.mejor, nombre: ['Hoy', 'Ayer'][s.mejor.hace] || LARGO[enLima(s.mejor.hace).getUTCDay()] } }, mejor: x.mejor,
+    cobrar: { ...co, facebook: { ...co.facebook, reels: co.facebook.reels && fecha_corta(co.facebook.reels) } }, proximo: p && { ...de_video(p), foto: fotos.get(p.video + p.v) || null }, tema: D.temas && D.temas[c] || { haciendo: null, cambio: false, sigue: null } };
+}
+function resumen_de() {
+  const p = D.pagos[0], paga_ = manda_pago(), u = enLima(0), salen = [...D.salio, ...D.proximos.filter(x => x.dia === 'Hoy')], pr = salen.find(x => !x.ya), suyo = c => ({ canal: c, nombre: NOMBRE[c], color: COLOR[c], cara: C[c].cara }), t = c => D.temas && D.temas[c] || {};
+  return { fecha: `${LARGO[u.getUTCDay()]} ${u.getUTCDate()} de ${MESES[u.getUTCMonth()]}`, rotulo: rotulo_inicio(),
+    estado: { color: pagado ? 'ok' : paga_ ? tarde(p) ? 'bad' : 'fix' : v.color, frase: pagado ? `${pagado.que} pagado` : paga_ ? tarde(p) ? `¿Pagaste ${p.que}?` : `Paga ${p.que}` : v.frase, dice: en_frases(por_escrito(() => heroe().oir)) },
+    canales: CAN.map(c => ({ ...suyo(c), hoy: D.canal[c].hoy, redes: Object.fromEntries(REDES.map(k => { const z = D.canal[c].redes[k]; return [k, z.atras ? null : z.hoy]; })) })),
+    salen: salen.map(x => ({ ...suyo(x.canal), hora: x.hora, pm: manana_(x.ms) ? 'am' : 'pm', minuto: minuto(x.ms), salio: x.ya })), minuto_ahora: minuto(Date.now()), falta: pr ? faltan_min(pr.ms) : null,
+    haciendo: CAN.filter(c => t(c).haciendo).map(c => ({ ...suyo(c), titulo: t(c).haciendo, cambio: t(c).cambio })), sigue: CAN.filter(c => t(c).sigue).map(c => ({ ...suyo(c), titulo: t(c).sigue })),
+    asegurados: D.asegurados ? CAN.map(c => { const a = D.asegurados[c]; return { ...suyo(c), dias: a.dias, hasta: a.hasta === null ? null : fecha_corta(new Date(Date.now() - 5 * L.HORA + a.hasta * L.DIA).toISOString().slice(0, 10)) }; }) : [], nombres: [...Array(7)].map((_, n) => LETRA_DIA[enLima(-n).getUTCDay()]),
+    reservas: D.reservas.map(x => ({ que: x.que, queda: x.queda, llena: x.llena && fecha_corta(x.llena) })) };
+}
+const pagos_de = () => ({ pagos: D.pagos.map(p => ({ que: p.que, monto: p.monto, dia: dia(p.dia), faltan: p.faltan, nota: p.nota, clave: clavePago(p), toca: p.faltan <= URGE, tarde: tarde(p), antes: !!p.antes })) });
+const en_frases = t => t.split(/(?<=[.?!])\s+(?=[\p{Lu}\d¿¡«])/u).filter(Boolean);
+/* Lo mismo, dicho, parte por parte: mientras se oye, se enciende en la hoja la parte que suena */
+const punto_ = s => s.replace(/[.\s]+$/, '') + (/[?!]$/.test(s) ? '' : '.'), y_ = l => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`, dice_dia = hace => hace < 2 ? ['hoy', 'ayer'][hace] : `el ${LARGO[enLima(hace).getUTCDay()].toLowerCase()}`;
+const dice_cambio = x => { const dif = Math.round(Math.abs(x - 1) * 100); return x == null || x <= 0 ? '' : dif < 3 ? ' Casi igual que la semana anterior.' : x >= 1.95 ? ` ${Math.round(x * 10) / 10} veces la semana anterior.` : ` Un ${letras(dif, 'm')} por ciento ${x > 1 ? 'más' : 'menos'} que la semana anterior.`; };
+function dice_ficha(c) {
+  const f = ficha_de(c), x = D.canal[c], s = f.semana, p = x.proximo, t = f.tema, y = f.cobrar.youtube, b = f.cobrar.facebook, ayer = x.dias[12], van = f.dias.filter(d => d.suma != null).length, nueva = suma([s.nuevos.youtube, s.nuevos.facebook]);
+  return [
+    ['hoy', [app.dataset.estado === 'sin' && 'No tienes internet: esto es lo último que supe.', x.hoy == null ? `${NOMBRE[c]} todavía no tiene contadas las vistas de hoy.` : `${NOMBRE[c]} lleva ${vistas_(x.hoy)} hoy.`, ...REDES.filter(r => x.hoy != null || sabe_algo(x.redes[r])).map(r => dice_red(c, r))]],
+    ['viene', [p && `El próximo sale ${sale_(p)}${p.titulo ? `: ${punto_(p.titulo)}` : '.'}`, t.haciendo && `${t.cambio ? 'Ahora le hago tu cambio a este' : 'Ahora hago este'}: ${punto_(t.haciendo)}`, t.sigue && `Después viene: ${punto_(t.sigue)}`]],
+    ['dias', [ayer && `Ayer hizo ${vistas_(ayer.suma)}.`]],
+    ['semana', van < 2 ? [] : [`En los últimos ${letras(van, 'm')} días suma ${vistas_(s.total)}.${dice_cambio(s.cambio)}`, s.mejor && `Su mejor día fue ${dice_dia(s.mejor.hace)}.`, nueva > 0 && `${nueva === 1 ? 'Llegó una persona nueva' : `Llegaron ${letras(nueva, 'f')} personas nuevas`}.`]],
+    ['mejor', [f.mejor && `Su video con más vistas: ${punto_(f.mejor.titulo)} Van ${vistas_(f.mejor.vistas)} en ${NOMBRE[f.mejor.red]}.`]],
+    ['cobrar', [b.falta != null && (b.falta ? `Para cobrar en Facebook le faltan ${gente_(b.falta, 'facebook')}.` : 'En Facebook ya llega a las Estrellas: hay que pedirlas.'), y.falta != null && `En YouTube ${y.falta ? `le faltan ${gente_(y.falta, 'youtube')}` : 'ya tiene los suscriptores'}${y.vistas != null ? `, y lleva ${letras(y.vistas, 'f')} de las ${vistas_(y.pide_vistas).replace(/^un millón/, 'un millón')} que pide en noventa días` : ''}.`, 'En Perú, TikTok todavía no paga por vistas.']],
+  ].map(([k, l]) => [k, l.filter(Boolean).join(' ')]).filter(x => x[1]);
+}
+function dice_resumen() {
+  const r = resumen_de(), ya = r.salen.filter(x => x.salio), van = [...D.proximos.filter(x => x.dia === 'Hoy')], QUE = { filmar: 'Para filmar', voces: 'Para las voces', revisar: 'Para revisar', pensar: 'Lo de pensar' }, cada = {};
+  for (const x of D.asegurados ? CAN : []) { const h = D.asegurados[x].hasta; if (h !== null) (cada[h] ||= []).push(NOMBRE[x]); }
+  const hasta = Object.keys(cada).sort((a, b) => b - a).map(h => `hasta ${h < 2 ? ['hoy', 'mañana'][h] : `el ${LARGO[enLima(-h).getUTCDay()].toLowerCase()}`} en ${y_(cada[h])}`);
+  return [
+    ['estado', [heroe().oir]], ['hoy', CAN.filter(c => D.canal[c].hoy != null || D.canal[c].redes.youtube.seguidores != null).map(dice_linea)],
+    ['salen', [ya.length && `Hoy ya ${ya.length === 1 ? 'salió' : 'salieron'} ${y_(ya.map(x => x.nombre))}.`, van.length && `${ya.length ? 'Falta' : 'Hoy sale'}${van.length === 1 ? '' : 'n'} ${y_(van.map(x => `${NOMBRE[x.canal]}, ${x.dicha.replace(/^hoy /, '')}`))}.`]],
+    ['haciendo', [...r.haciendo.map(x => `${x.cambio ? 'Le hago tu cambio a uno de' : 'Ahora hago uno de'} ${x.nombre}: ${punto_(x.titulo)}`), ...r.sigue.map(x => `En ${x.nombre} sigue: ${punto_(x.titulo)}`)]],
+    ['asegurados', [hasta.length && `Hay videos ${y_(hasta)}.`]],
+    ['reservas', r.reservas.map(x => x.queda != null ? `${QUE[x.que]} queda el ${letras(Math.round(x.queda * 100))} por ciento${x.llena ? `, y se llena ${/^(Hoy|Mañana)$/.test(x.llena) ? x.llena.toLowerCase() : `el ${x.llena.toLowerCase()}`}` : ''}.` : x.llena ? `${QUE[x.que]} se renueva ${/^(Hoy|Mañana)$/.test(x.llena) ? x.llena.toLowerCase() : `el ${x.llena.toLowerCase()}`}.` : '')],
+  ].map(([k, l]) => [k, l.filter(Boolean).join(' ')]).filter(x => x[1]);
+}
+const HOJA = {
+  canal: c => ({ html: () => Hoja.ficha(ficha_de(c)), dice: () => dice_ficha(c), color: COLOR[c], nombre: NOMBRE[c] }),
+  inicio: () => ({ html: () => Hoja.resumen(resumen_de()), dice: dice_resumen, nombre: 'Resumen' }),
+  pagos: () => ({ html: () => Hoja.pagos(pagos_de()), dice: () => [['pagos', que_cuenta() + D.pagos.slice(1).map(x => ' ' + dice_pago(x)).join('')]], nombre: 'Pagos' }),
+};
+let abierta = null;      // la hoja que está abierta: cómo se pinta, qué dice y lo último que se pintó
 function abre_leer() {
-  const t = por_escrito(que_cuenta), l = [...t.split(/(?<=[.?!])\s+(?=[\p{Lu}\d¿¡«])/u).filter(Boolean), ...(hoy === 1 && v.color !== 'idea' ? CAN.filter(c => D.canal[c].hoy != null || D.canal[c].redes.youtube.seguidores != null).map(c => por_escrito(() => dice_linea(c))) : [])]; if (!l.length) return;
-  calla(); repon(); I('leer').innerHTML = l.map(x => `<p>${seguro(x)}</p>`).join(''); I('leer').scrollTop = 0; I('leer').hidden = I('velo').hidden = false;
-  if (hoy === 1 && v.propuesta && !manda_pago()) { oida = v.propuesta; deEso(oida); pinta(); }
+  const p = PAG[hoy], h = C[p] ? HOJA.canal(p) : HOJA[p](); calla(); repon(); abierta = { ...h, era: '' }; const el = I('leer'); pinta_hoja(); el.setAttribute('aria-label', h.nombre); el.inert = el.hidden = I('velo').hidden = false; Hoja.entra(el); pide_fotos();
+  if (p === 'inicio' && v.propuesta && !manda_pago()) { oida = v.propuesta; deEso(oida); pinta(); }      // leer una idea vale igual que oírla
+}
+/* llegaron números nuevos con la hoja abierta: cambian ahí mismo, sin moverla ni soltar el día que eligió */
+function pinta_hoja() {
+  const t = abierta.html(), el = I('leer'), firma_ = t.replace(/hg\d+/g, ''); if (firma_ === abierta.era) return; const r = $('.h-hoja', el), s = r ? r.scrollTop : 0, d = $('.h-este', el)?.dataset.dia, otra = !!abierta.era; abierta.era = firma_; el.innerHTML = t;
+  const h = $('.h-hoja', el); if (otra && h) { h.scrollTop = s; if (d) { const b = $(`[data-dia="${d}"]`, h); if (b) Hoja.toca(el, { target: b }); } Hoja.jala(h); }
+}
+/* se va bajando, como subió; mientras baja ya no responde */
+function cierra_hoja() {
+  if (!abierta) return; if (abierta.suena) calla(); abierta = null; const el = I('leer'), h = $('.h-hoja', el), fuera = () => { if (abierta) return; el.hidden = true; el.innerHTML = ''; }; I('velo').hidden = el.inert = true;
+  if (quieto || !h) return fuera(); h.style.translate = ''; h.classList.add('h-baja'); setTimeout(fuera, 340);
+}
+/* se oye lo mismo que se lee, y cada parte se enciende mientras suena */
+function escucha_hoja(b) {
+  if (hablando) return calla(); const yo = abierta, l = yo.dice(), cuantas = l.map(x => L.frases(x[1]).join(' ').split(/\s+/).length), ini = cuantas.map((_, i) => cuantas.slice(0, i).reduce((a, n) => a + n, 0)), el = I('leer'); let era = -1; if (!l.length) return;
+  yo.suena = true; b.classList.add('habla');
+  decir(l.map(x => x[1]).join(' '), { palabra: i => { let k = ini.length - 1; while (k > 0 && ini[k] > i) k--; if (k === era) return; era = k; $$('.h-bloque', el).forEach(x => x.classList.toggle('suena', x.dataset.b === l[k][0])); const q = $(`.h-bloque[data-b="${l[k][0]}"]`, el); if (q && Date.now() - toco_hoja > 4000) q.scrollIntoView({ block: 'center', behavior: quieto ? 'instant' : 'smooth' }); },
+    fin: () => { yo.suena = false; $$('.suena', el).forEach(x => x.classList.remove('suena')); $$('.habla', el).forEach(x => x.classList.remove('habla')); } });
+}
+let toco_hoja = 0; I('leer').addEventListener('touchmove', () => { toco_hoja = Date.now(); }, { passive: true });      // si la está bajando él con el dedo, no se la mueve la voz
+/* las fotos llegan después que los números: cuando llega una, se pone en su sitio */
+const fotos = new Map(), pedidas = new Set();
+function pide_fotos() {
+  if (!D || !abierta) return; for (const x of D.proximos.slice(0, 9)) { const k = x.video + x.v; if (!x.video || pedidas.has(k) || !$(`[data-video="${x.video}"]`, I('leer'))) continue; pedidas.add(k);
+    Videos.foto(x.video, x.v, trae).then(f => { if (f) { fotos.set(k, f); Hoja.foto(I('leer'), x.video, f); } else setTimeout(() => pedidas.delete(k), 60000); }, () => setTimeout(() => pedidas.delete(k), 60000)); }
 }
 function escucha() { const id = manda_pago() ? null : v.propuesta, h = heroe(); cuenta(disco, h.oir, bien => { if (bien && id) { oida = id; deEso(id); recien = Date.now(); } }, v.frase); }
 let recien = 0;
@@ -608,7 +700,9 @@ app.addEventListener('click', e => {
   dedos = 0; const g = golpe; if (e.isTrusted) golpe = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   if (e.isTrusted && golpe.t - g.t < 400 && Math.hypot(golpe.x - g.x, golpe.y - g.y) < 16) return;      // el segundo golpe de un toque doble no cuenta: debajo del dedo ya hay otro botón
   if (e.target.closest('.titulo')) return heroe().oir ? abre_leer() : undefined;
-  if (e.target === I('velo') || e.target.closest('#leer') && !String(getSelection())) { I('leer').hidden = I('velo').hidden = true; return; }      // se cierra tocándola en cualquier parte
+  if (e.target === I('velo')) return cierra_hoja();
+  if (e.target.closest('#leer,#festejo')) { const b = e.target.closest('[data-haz]'); return b ? EN_LA_HOJA[b.dataset.haz]?.(b) : void (abierta && Hoja.toca(I('leer'), e)); }
+  if (e.target.closest('#visor')) return;                        // el de los videos se maneja solo
   const b = e.target.closest('button'); if (!b) return; const s = b.dataset;
   if (b.id === 'p-disco') return hablando ? calla() : (decir(v.oir, { frase: v.frase }), pinta());
   if (b.closest('#puerta')) return;
@@ -621,7 +715,7 @@ app.addEventListener('click', e => {
   if (s.haz) return HAZ[s.haz]?.(b);
   if (s.marcado) { const x = D.pagos.find(p => p.que === s.marcado); if (x && x.antes) { calla(); repon(); ensena_pagado({ ...x, iso: x.antes }); } return; }
   if (s.dia) return toca_dia(b);
-  if (s.visor) return abre_visor(+s.visor, $('.ro', b));
+  if (s.visor) { pidio_ver = null; return abre_visor(+s.visor, $('.ro', b)); }
   if (s.red) return toca_red(b);
   if ('mejor' in s) { const m = D.canal[PAG[hoy]].mejor; return m && cuenta($('.ro', b), `El más visto de ${NOMBRE[PAG[hoy]]}: ${m.titulo.replace(/[.\s]+$/, '')}. Van ${vistas_(m.vistas)} en ${NOMBRE[m.red]}.`); }
   if (s.dice) return cuenta($('.ro', b), s.dice);
@@ -633,8 +727,6 @@ app.addEventListener('click', e => {
   if (b.matches('.oye .manda')) return oido.termina();
   if (b.matches('.boca')) return repite(b);
   if (s.t) return toque(s.t, b.closest('.turno'));
-  if (b.matches('.grande')) { const x = programa[toma_n]; return x && cuenta($('.ro', b), `${C[x.canal].nombre} ${x.ya ? 'ya salió' : 'sale'} ${x.dicha}.${x.titulo ? ` Se llama: ${x.titulo}` : ''}`); }
-  if (s.toma) return toma(+s.toma);
 });
 function hace(b) {
   if (!b || !b.hace) return;
@@ -662,6 +754,12 @@ function cuenta_viejos() {
   for (const k of marcados()) { const [que, dia] = String(k).split('|'); if (L.dia(Date.parse(dia + 'T12:00:00-05:00')) - L.dia(Date.now()) >= -TARDE && !ultimo.r.pagados.includes(k) && !pendientes().some(x => x.accion === 'pague' && x.id === k)) anota({ accion: 'pague', id: k, que, dia, pagado: true }, 0); }
 }
 function paga(p) { if (!pon('pagados', [clavePago(p), ...marcados()].slice(0, 40))) return false; cuenta_pago(p, true); return true; }
+/* lo que se toca dentro de la hoja */
+const EN_LA_HOJA = {
+  cierra: () => I('festejo').hidden ? cierra_hoja() : fin_festejo(), escucha: b => escucha_hoja(b), pague: b => { const p = D.pagos.find(x => clavePago(x) === b.dataset.pago); cierra_hoja(); if (p) HAZ.pague(b); },
+  ver: b => { pidio_ver = b.dataset.video; const i = los_videos().findIndex(x => x.video === b.dataset.video); calla(); if (i >= 0) abre_visor(i, b); },
+  mejor: () => { const m = D.canal[PAG[hoy]]?.mejor; if (hablando) return calla(); if (m) decir(`El más visto de ${NOMBRE[PAG[hoy]]}: ${punto_(m.titulo)} Van ${vistas_(m.vistas)} en ${NOMBRE[m.red]}.`); },
+};
 const HAZ = {
   oye: () => escucha(),
   pague(b) { if (Date.now() - tocado < 500) return; tocado = Date.now(); calla(); const p = D.pagos.find(x => clavePago(x) === b.dataset.pago); if (!p) return pinta(); if (!paga(p)) return di('No se guardó'); ensena_pagado(p); },
@@ -692,7 +790,7 @@ function ondea(n) {
   barritas.forEach((b, i) => { const t = n / 1000, c = Math.sin((i + .5) / 30 * Math.PI); b.style.transform = `scaleY(${(.1 + c * f * Math.abs(Math.sin(i * .9 + t * 7.3) * .55 + Math.sin(i * 2.3 - t * 5.1) * .45)).toFixed(3)})`; });
   orbe?.nivel(oido.nivel()); sonando = requestAnimationFrame(ondea);
 }
-function nuevo_turno(sitio) { const t = document.createElement('div'); t.className = 'turno'; hilo.append(t); if (!sitio) hilo.scrollTop = t.offsetTop; return t; }
+function nuevo_turno(sitio) { const t = document.createElement('div'); t.className = 'turno'; if (cambio && !sitio) t.dataset.video = cambio.video; hilo.append(t); if (!sitio) hilo.scrollTop = t.offsetTop; return t; }
 function escribe_vivo(firme, flojo) {
   const p = $('.vivo', turno), t = `${firme} ${flojo}`.trim(); if (!p || !t) return; if (p.classList.contains('espera')) { p.classList.remove('espera'); p.innerHTML = ''; }
   const ps = (t[0].toUpperCase() + t.slice(1)).split(/\s+/), n = firme.trim() ? firme.trim().split(/\s+/).length : 0, hay = p.children;
@@ -708,12 +806,12 @@ function oreja() {
   if (!solto) try { speechSynthesis.speak(new SpeechSynthesisUtterance('')); solto = true; } catch (e) {}      // Safari solo suelta la voz con un toque
   if (turno && $('.vivo', turno)) turno.remove(); sin_contestar();
   delete app.dataset.largo; app.dataset.charla = 'escucha'; app.dataset.voz = 'oye'; ser('abre'); if (!sonando) sonando = requestAnimationFrame(ondea);
-  turno = nuevo_turno(); turno.innerHTML = '<p class="vivo espera">Un momento</p>'; despierto(true); oido.escucha();
+  turno = nuevo_turno(); turno.innerHTML = CABEZA() + '<p class="vivo espera">Un momento</p>'; despierto(true); oido.escucha();
 }
 function oyendo(s) {
   if (app.dataset.voz !== 'oye') return;
   if (s.estado === 'permiso') return avisa_vivo('Toca Permitir');
-  if (s.estado === 'escuchando') { avisa_vivo('Te escucho'); ser('escucha'); return escribe_vivo(s.fijo, s.vivo); }
+  if (s.estado === 'escuchando') { avisa_vivo(cambio ? '¿Qué le cambio?' : 'Te escucho'); ser('escucha'); return escribe_vivo(s.fijo, s.vivo); }
   if (s.estado === 'abriendo' || s.estado === 'nada') return;
   despierto(false); if (!oido.latidoSirve) pon('latido', Date.now());
   if (s.estado === 'listo') { const t = oido.texto(); delete app.dataset.voz; return !t ? cierra() : s.motivo !== 'pedido' && (s.motivo !== 'pausa' || Charla.colgada(t)) && que_quiere(t).via === 'pedido' ? a_medias(t) : responde(t); }
@@ -729,7 +827,7 @@ function a_medias(t, suena = true) {
 function ajusta(p) { const r = document.createRange(); r.selectNodeContents(p); p.style.width = 'auto'; p.style.width = 'fit-content'; const w = r.getBoundingClientRect().width, e = getComputedStyle(p); if (w) p.style.width = Math.ceil(w + parseFloat(e.paddingLeft) * 2 + 1) + 'px'; }
 const BARRAS = '<span class="barras">' + [0, 1, 2, 3].map(n => `<i style="--n:${n}"></i>`).join('') + '</span>', PIENSA = '<span class="piensa">' + [0, 1, 2].map(n => `<i style="--n:${n}"></i>`).join('') + '</span>';
 function burbuja(t, vivo) {
-  turno.innerHTML = `<p class="el">${seguro(t)}</p><div class="ella"><button class="ro boca" aria-label="Oír otra vez">${PIENSA}</button></div>`; const p = $('.el', turno); ajusta(p);
+  turno.innerHTML = `${turno.dataset.pedido ? '' : CABEZA()}<p class="el">${seguro(t)}</p><div class="ella"><button class="ro boca" aria-label="Oír otra vez">${PIENSA}</button></div>`; const p = $('.el', turno); ajusta(p);
   if (vivo && !quieto) p.animate([{ transform: 'scale(1.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1)' });
 }
 /* «Volver», en la charla, anula lo que acaba de pedir: ahí se lee «Cancelar», porque no hay adónde volver */
@@ -796,7 +894,7 @@ function que_quiere(t) {
 const DE_LA_IDEA = ['propuesta', 'necesitas', 'idea_ayuda', 'idea_como', 'idea_riesgo', 'si_quizas', 'no_quizas', 'nose'];
 const DE_NUMEROS = ['vistas', 'red', 'canal', 'comparar', 'mejor', 'numeros'];
 async function responde(t) {
-  app.dataset.charla = 'piensa'; ser('piensa'); const yo = turno; burbuja(t, true); cabe(); let a = que_quiere(t);
+  app.dataset.charla = 'piensa'; ser('piensa'); const yo = turno; burbuja(t, true); cabe(); if (cambio && va_de_cambio(t, yo)) return; let a = que_quiere(t);
   // su «sí» o su «no» todavía no sale: «cancela», «me equivoqué», «espera» o «todavía no» lo retiran
   const va = pendientes().find(p => p.accion === 'decidir' && L.corre(p, Date.now())); if (va && ['deshacer', 'dejalo', 'no_quizas', 'espera', 'luego'].includes(a.e.que)) { tocado = 0; vuelveAtras('decidir', va.id); duda = null; app.dataset.charla = 'responde'; return pone(yo, 'Está bien, no mandé nada.'); }
   if (!['pedido', 'confirma', 'decidir'].includes(a.via)) {      // lo que pide o decide se guarda ya. Solo un número espera a que llegue el de ahora
@@ -806,8 +904,8 @@ async function responde(t) {
   }
   const r = ultimo && ultimo.r, antes = duda; if (!['repite', 'calla'].includes(a.via)) deEso(a.via === 'decidir' || DE_LA_IDEA.includes(a.e.que) ? enEso() : null);      // hablaron de otra cosa: un «ok, gracias» ya no es su sí
   duda = null; hablaba = { e: a.e, hora: Date.now() }; app.dataset.charla = 'responde'; pregunta();
-  if (a.via === 'pedido') return pide(a.manda, yo);
-  if (a.via === 'confirma') { if (antes.boton === 'Deshacer') return deshaz(yo); if (antes.boton === 'Ya pagué') return marca(antes.pago, yo); if (['Oír', 'Sí', 'No'].includes(antes.boton)) return lee_idea(yo); if (antes.boton !== 'Abrir') return pide(antes.manda, yo); duda = antes; yo.dataset.manda = antes.manda; return pone(yo, 'Toca «Abrir».', { boton: 'Abrir' }); }      // otra aplicación solo se abre con un toque
+  if (a.via === 'pedido') return pide(a.manda, yo, yo.dataset.video);
+  if (a.via === 'confirma') { if (antes.boton === 'Deshacer') return deshaz(yo); if (antes.boton === 'Ver') return ve_video(yo.previousElementSibling?.dataset.ver); if (antes.boton === 'Ya pagué') return marca(antes.pago, yo); if (['Oír', 'Sí', 'No'].includes(antes.boton)) return lee_idea(yo); if (antes.boton !== 'Abrir') return pide(antes.manda, yo, yo.dataset.video); duda = antes; yo.dataset.manda = antes.manda; return pone(yo, 'Toca «Abrir».', { boton: 'Abrir' }); }      // otra aplicación solo se abre con un toque
   if (a.via === 'calla') return pone(yo, a.texto, { suena: false });
   if (['deshacer', 'dejalo', 'no_pague'].includes(a.e.que)) {      // se arrepintió de lo último que hizo: un pago marcado, o un pedido que todavía está en su teléfono
     const x = sinSalir().pop(), m = marcado && !(x && x.desde - L.ARREPENTIRSE > marcado.hora) && (a.e.que === 'dejalo' ? yo.previousElementSibling === marcado.t : Date.now() - marcado.hora < 3 * L.MIN) ? marcado : null;
@@ -817,21 +915,35 @@ async function responde(t) {
   if (a.via === 'repite') return pone(yo, yo.previousElementSibling?.dataset.texto || 'Todavía no te dije nada.');
   if (a.via === 'decidir') { yo.dataset.decidio = r.propuesta.id; return decide(a.e.que, r.propuesta.id, r.propuesta.frase) ? pone(yo, a.texto, { boton: 'Volver' }) : pone(yo, 'No se guardó.'); }
   if (!a.boton && a.via === 'aqui' && v.si && v.si.hace === 'abrir' && ['necesitas', 'todo', 'saludo', 'razon', 'queja'].includes(a.e.que)) { yo.dataset.abre = 1; return pone(yo, a.texto, { boton: 'Abrir' }); }      // la voz dice «Toca Abrir»: tiene que haber qué tocar
+  const verlo = a.via === 'aqui' && a.e.ver && D.proximos.find(x => x.video && a.texto.includes(NOMBRE[x.canal]) && (a.e.cuando !== 'manana' || x.dia === 'Mañana') && (a.e.cuando !== 'hoy' || x.dia === 'Hoy')); if (verlo) { a.boton = 'Ver'; yo.dataset.ver = verlo.video; }      // «déjame ver el video»: se le abre
   if (a.boton) { duda = { boton: a.boton, manda: a.manda, pago: a.pago, seguro: a.e.que === 'pague' }; yo.pago = a.pago; }
   if (['si_quizas', 'no_quizas'].includes(a.e.que)) yo.dataset.idea = r.propuesta.id;
   yo.dataset.manda = a.manda || ''; pone(yo, a.texto, { boton: a.boton, muestra: a.via === 'aqui' ? muestra(a.e, a.texto) : '' });
 }
-function pide(texto, t) {
+/* Abrió la charla desde un video: lo que diga es su cambio, tal cual, aunque no suene a pedido («la música está muy fuerte», «más lento»). Una pregunta clara se contesta igual.
+   «Déjalo así» lo suelta: si todavía no salía, se retira. Pedido ya uno, lo que sigue («gracias», «cuándo sale», «cancela eso») lo contesta la charla de siempre */
+const LO_DEJA = ['dejalo', 'deshacer', 'no', 'no?', 'gusta', 'listo', 'nose', 'gracias', 'adios', 'calla', 'luego', 'si', 'si?'], OTRA_VEZ = ['vacio', 'repite', 'espera', 'aqui_estoy', 'perdon'];
+function va_de_cambio(t, yo) {
+  const a = Charla.atiende(t, { r: ultimo && ultimo.r, recibido: Date.now() }, Date.now()), q = a.e.que, x = cambio, medias = duda && duda.manda, sale = sinSalir().find(p => p.video === x.video), dice = d => { app.dataset.charla = 'responde'; pone(yo, d); return true; }; if (Charla.esClave(t)) return false;
+  if (medias && ['si', 'si?'].includes(q)) { duda = null; app.dataset.charla = 'responde'; pide(medias, yo, x.video); return true; }      // «¿Lo pido así?», de un dictado que se cortó
+  if (sale && ['dejalo', 'deshacer', 'no', 'no?'].includes(q)) { duda = null; retira(sale.id); return dice('Está bien, no lo mandé. Sale como está.'); }
+  if (!medias && pidio(x.video) || a.via === 'aqui' && Charla.clara(t)) return false; const ritmo = q === 'repite' && /\b(lento|despacio|rapido)\b/.test(Charla.plano(t)); duda = null;
+  if (OTRA_VEZ.includes(q) && !ritmo) return dice('¿Qué le cambio? Dímelo todo junto.'); if (LO_DEJA.includes(q) && a.via !== 'pedido') return dice('Está bien. Sale como está.');
+  app.dataset.charla = 'responde'; pide(t, yo, x.video); return true;
+}
+function pide(texto, t, video) {
   if (t.dataset.pedido) return;                                  // ese ya salió
   if (!texto || texto.length < 3) return pone(t, 'Dilo otra vez.');
   if (Charla.esClave(texto)) return pone(t, 'Eso parece una clave. No la mandes por aquí.');
   if (texto.length > Charla.PEDIDO_MAX) { t.dataset.manda = texto; duda = { boton: 'Abrir', manda: texto }; return pone(t, 'Eso es largo. Llévalo a tu chat: va entero.', { boton: 'Abrir' }); }
   const id = L.nuevoId(crypto.getRandomValues(new Uint8Array(4))); t.dataset.pedido = id; t.dataset.sello = '';
-  if (!anota({ accion: 'pedir', id, texto }, L.ARREPENTIRSE)) { delete t.dataset.pedido; pone(t, 'No se guardó.'); }
+  if (video) recien_pedidos.set(id, video);
+  if (!anota({ accion: 'pedir', id, texto, ...(video && { video, va: 'cambio' }) }, L.ARREPENTIRSE)) { recien_pedidos.delete(id); delete t.dataset.pedido; pone(t, 'No se guardó.'); }
 }
 /* los pedidos que todavía no salen del teléfono: están en sus cinco segundos, o no hay internet */
 const sinSalir = () => pendientes().filter(p => p.accion === 'pedir' && !p.enviado && !p.error && (L.corre(p, Date.now()) || red === 'sin'));
 function retira(id) {
+  recien_pedidos.delete(id);
   pon('pendientes', pendientes().filter(p => !(p.accion === 'pedir' && p.id === id)));
   for (const t of $$('.turno[data-pedido]', hilo)) if (t.dataset.pedido === id) { delete t.dataset.pedido; delete t.dataset.sello; pone(t, 'Está bien, no lo mandé.', { suena: false }); }
   pinta();
@@ -840,9 +952,10 @@ function deshaz(t) { const p = (ultimo && ultimo.r.pedidos || []).find(x => x.se
 function toque(que, t) {
   calla(); const id = t.dataset.pedido, p = id && (v.pedidos || []).find(x => x.id === id); duda = null; turno = t;
   if (que === 'No pagué') return t.marcado && desmarca(t.marcado, t);
-  if (que === 'Pedirlo') return pide(t.dataset.manda, t);
+  if (que === 'Pedirlo') return pide(t.dataset.manda, t, t.dataset.video);
   if (que === 'Sí' || que === 'No') { const q = ultimo.r.propuesta; if (!q || t.dataset.idea !== q.id) return pone(t, 'Esa ya no espera respuesta.'); t.dataset.decidio = q.id; return decide(que === 'Sí' ? 'si' : 'no', q.id, q.frase) ? pone(t, `${que} a «${q.frase}».`, { boton: 'Volver' }) : pone(t, 'No se guardó.'); }
   if (que === 'Ya pagué') return marca(t.pago, t);
+  if (que === 'Ver') return ve_video(t.dataset.ver);
   if (que === 'Oír') return lee_idea(t);
   if (que === 'Volver' && t.dataset.decidio) { if (Date.now() - tocado < 500) return; if (!pendientes().some(x => x.accion === 'decidir' && x.id === t.dataset.decidio && L.corre(x, Date.now()))) return pone(t, 'Eso ya salió.'); vuelveAtras('decidir', t.dataset.decidio); return pone(t, 'Está bien, no mandé nada.'); }
   if (que === 'Volver' && id && pendientes().some(x => x.accion === 'pedir' && x.id === id)) return sinSalir().some(x => x.id === id) ? retira(id) : pone(t, 'Eso ya salió.');
@@ -850,6 +963,7 @@ function toque(que, t) {
   if (que === 'Deshacer') return id ? deshace({ id }) : deshaz(t);
   if (que === 'Abrir') return t.dataset.abre ? hace(v.si) : p ? conversa(p) : a_su_chat(t.dataset.manda);
 }
+function ve_video(video) { const i = los_videos().findIndex(x => x.video === video); cierra(); if (i >= 0) abre_visor(i); }
 /* la idea, leída entera; al terminar, ahí mismo se contesta */
 function lee_idea(t) {
   const q = ultimo.r.propuesta; if (!q) return; turno = t; t.dataset.idea = q.id; pone(t, q.oir, { suena: false, boton: 'Oír' }); $$('.dicho span', t).forEach(x => { x.className = ''; });
@@ -873,11 +987,11 @@ const avisa = () => puede && Notification.permission === 'granted' && !!ultimo &
 /* lo que él pidió y lo que la fábrica contesta después, en su mismo sitio */
 function como_va(id) {
   const p = (ultimo && ultimo.r.pedidos || []).find(x => x.id === id), d = pendientes().find(x => x.id === id && x.accion === 'deshacer');
-  const sale = pendientes().find(x => x.id === id && x.accion === 'pedir'); if (sale && L.corre(sale, Date.now())) return { ella: red === 'sin' ? 'Sin internet. Lo mando apenas vuelva.' : Charla.comoVa(null, null, red, avisa()).ella, boton: 'Volver', sello: 'sale' };
+  const sale = pendientes().find(x => x.id === id && x.accion === 'pedir'); if (sale && L.corre(sale, Date.now())) return { ella: red === 'sin' ? 'Sin internet. Lo mando apenas vuelva.' : Charla.comoVa(sale.va ? { estado: 'anotado', va: sale.va } : null, null, red, avisa()).ella, boton: 'Volver', sello: 'sale' };
   if (d && !d.error) return L.corre(d, Date.now()) ? { ella: 'Lo voy a deshacer.', boton: 'Volver', sello: 'deshago' } : { ella: 'Anotado. Lo deshago.', sello: 'deshecho' };
-  return Charla.comoVa(p, d || pendientes().find(x => x.id === id), red, avisa());
+  const suyo = d || pendientes().find(x => x.id === id); return Charla.comoVa(p || (recien_pedidos.has(id) && !suyo ? { estado: 'anotado', va: 'cambio' } : undefined), suyo, red, avisa());
 }
-function turno_pedido(id, texto) { const antes = turno; turno = nuevo_turno(true); burbuja(texto || 'Tu pedido', false); turno.dataset.pedido = id; turno = antes; }
+function turno_pedido(id, texto) { const antes = turno; turno = nuevo_turno(true); turno.dataset.pedido = id; burbuja(texto || 'Tu pedido', false); turno = antes; }
 function turnos() {
   if (!app.dataset.charla) return;
   const abierta = ultimo && ultimo.r.propuesta && ultimo.r.propuesta.id; for (const t of $$('.turno[data-idea]', hilo)) if (!t.dataset.decidio && (t.dataset.idea !== abierta || pendientes().some(p => p.accion === 'decidir' && p.id === abierta))) $('.toques', t)?.remove();      // esa idea ya se contestó, o el Panel trae otra: su «Sí» no puede valer para la que sigue
@@ -907,39 +1021,43 @@ const sobre_teclado = () => { const w = window.visualViewport, z = I('voz'), k =
 for (const q of ['resize', 'scroll']) window.visualViewport?.addEventListener(q, sobre_teclado);
 for (const q of ['focus', 'blur']) $('#escrito input').addEventListener(q, () => setTimeout(sobre_teclado, 60));
 
-/* ═════════ el programa: lo que salió hoy y lo que viene ═════════ */
-/* su color (el que ya trae cada cara) y su escenario: el juzgado, las tuercas, el cielo */
-const TUERCA = (x, y, r, k) => `<g class="rueda"><path fill-rule="evenodd" d="${[0, 1, 2, 3, 4, 5].map(i => `${i ? 'L' : 'M'}${(x + r * Math.cos(i * Math.PI / 3 + .3)).toFixed(1)} ${(y + r * Math.sin(i * Math.PI / 3 + .3)).toFixed(1)}`).join('')}Z M${x + r * k} ${y}a${r * k} ${r * k} 0 1 0 ${-2 * r * k} 0a${r * k} ${r * k} 0 1 0 ${2 * r * k} 0Z"/></g>`;
-const FONDO = {
-  soplon: ['#eb9a2c', 1, TUERCA(38, 70, 78, .5) + TUERCA(262, 158, 52, .5) + TUERCA(250, 452, 92, .5) + TUERCA(34, 402, 46, .5)],
-  llamastro: ['#e58a12', 1.12, `<g class="flota"><circle cx="222" cy="88" r="40"/><ellipse cx="222" cy="88" rx="74" ry="15" fill="none" stroke="currentColor" stroke-width="7" transform="rotate(-20 222 88)"/></g>${[[40, 52, 5], [92, 110, 3.500], [130, 40, 4], [34, 150, 3], [262, 176, 4], [22, 226, 4]].map(([x, y, r], n) => `<circle class="brilla" style="--n:${n}" cx="${x}" cy="${y}" r="${r}"/>`).join('')}<path d="M-10 522V432l70-78 52 56 66-88 74 92 52-40v148Z"/>`],
-  tribunal: ['#cfa20d', 1, `<path d="M147 34 270 104H24ZM24 114h246v18H24Z"/>${[40, 94, 176, 230].map(x => `<path d="M${x - 5} 142h34v10h-34ZM${x} 158h24v262h-24ZM${x - 5} 426h34v10h-34Z"/>`).join('')}<path d="M14 446h266v22H14ZM-6 476h306v60H-6Z"/>`],
-};
-let toma_n = 0, programa = [];
+/* ═════════ sus videos: el de hoy y los que vienen, para verlos antes de que salgan y, si quiere, pedir un cambio (2-01-2027) ═════════
+   «no es obligatorio, igual va a salir»: nada espera su visto bueno. El dibujo y la bajada los hace videos.js */
+let pidio_ver = null;      // el que tocó en la hoja de un canal, aunque le falten muchos días y no entre en los nueve de la lista
+const los_nueve = () => { const l = [...D.salio.slice(-3), ...D.proximos].slice(0, 9), x = CAN.map(c => D.canal[c].proximo).find(p => p && p.video && p.video === pidio_ver); return !x || l.some(y => y.video === x.video) ? l : [...l.slice(0, 8), x]; };
+const los_videos = () => los_nueve().map(x => ({ ...de_video(x), canal: x.canal, nombre: NOMBRE[x.canal], color: COLOR[x.canal], cara: C[x.canal].cara, salio: x.ya, cambios: x.video && x.v && !x.ya ? hasta_cambio(x) : null, mudo: !!x.video && !x.v && !x.ya, pidio: pidio(x.video) }));      // «v» llega cuando la fábrica ya sabe recoger los cambios: antes de eso, ni se ofrece
+let en_video = 0, los_de_antes = '';
+/* pidió un cambio, o uno ya salió: lo de abajo se pone al día sin cortar lo que está viendo */
+function al_dia_visor() { const l = los_videos(), f = JSON.stringify(l); if (!l.length) return cierra(); if (f !== los_de_antes) { los_de_antes = f; Videos.actualiza(l); } }
 function abre_visor(i, desde) {
-  calla(); programa = [...D.salio.slice(-3), ...D.proximos]; if (!programa.length) return;
-  // una fila por día y una cara por video: hoy, mañana y pasado, de un vistazo
-  const dias = [...new Set(programa.map(x => x.dia))].slice(0, 3); programa = programa.filter(x => dias.includes(x.dia)); if (!programa[i]) i = 0;
-  visor.classList.toggle('uno', programa.length === 1); visor.style.setProperty('--mas', [0, 8, 5, .6][dias.length] + 'rem'); visor.style.setProperty('--letra', dias.includes('Miércoles') ? '2rem' : '2.2rem'); visor.style.setProperty('--n', Math.max(3, ...dias.map(d => programa.filter(x => x.dia === d).length)));
-  $('.programa').innerHTML = dias.map(d => `<div class="jornada"><b>${d}</b>${programa.map((x, k) => x.dia === d ? `<button data-toma="${k}" aria-label="${C[x.canal].nombre}, ${x.cuando}">${cara(x.canal, x.ya ? VA : '')}<small>${x.hora}</small></button>` : '').join('')}</div>`).join('');
-  toma(i); app.dataset.visor = 'quieto';
+  const lista = los_videos(); calla(); if (!lista.length) return; en_video = lista[i] ? i : 0; los_de_antes = JSON.stringify(lista);
+  Videos.abre(visor, { lista, i: en_video, trae, alPedir: pide_cambio, alCerrar: cierra, alCambiar: n => { en_video = n; calla(); }, avisa: di }); app.dataset.visor = 'quieto';
   if (desde && !quieto) { const a = app.getBoundingClientRect(), r = desde.getBoundingClientRect(), x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2; visor.animate([{ clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(a.width, a.height)}px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }); }
 }
-function toma(i) {
-  calla(); toma_n = i; const x = programa[i], [c, , e] = FONDO[x.canal]; visor.style.setProperty('--c', c); $('.escena').innerHTML = e; $('.grande img').src = C[x.canal].cara; $('.grande img').alt = C[x.canal].nombre;
-  $('.lema').innerHTML = x.ya ? `<span class="ya">${ico('check')}</span>Ya salió` : seguro(x.cuando); que_quepa($('.lee-titulo'), x.titulo); $$('.programa button').forEach((b, k) => b.classList.toggle('este', k === i));
+/* «Pedir un cambio»: lo dice, y viaja con el número de ese video. La charla se abre encima; al cerrarla, el video sigue ahí */
+let cambio = null;
+function pide_cambio(video) { const x = los_videos().find(y => y.video === video); if (!x) return; if (!x.cambios) return di('Ya no da tiempo'); cambio = x; oreja(); }
+const CABEZA = () => cambio ? `<div class="de-cual">${cara(cambio.canal)}<p><small>${NOMBRE[cambio.canal]}, ${cambio.dia.toLowerCase()} ${cambio.hora}</small>${seguro(cambio.titulo)}</p></div>` : '';
+
+/* ═════════ el festejo: llegó a una meta. Cada una, una sola vez ═════════ */
+function festeja() {
+  if (!ultimo || !D || document.hidden || hablando || abierta || app.dataset.charla || app.dataset.visor || !I('festejo').hidden || !I('puerta').hidden || app.dataset.estado !== 'ok') return;
+  const ya = lee('festejados') || [], k = x => `${x.red}|${x.canal}|${x.meta}`, x = (ultimo.r.festejos || []).find(y => !ya.includes(k(y))); if (!x || !pon('festejados', [k(x), ...ya].slice(0, 60))) return;
+  const el = I('festejo'); el.innerHTML = Hoja.festejo({ canal: x.canal, nombre: NOMBRE[x.canal], color: COLOR[x.canal], cara: C[x.canal].cara, meta: x.meta, red: x.red, que: GENTE[x.red], sigue: x.sigue, pide: 500 }); el.hidden = false; Hoja.entra(el);
 }
+function fin_festejo() { I('festejo').hidden = true; I('festejo').innerHTML = ''; setTimeout(pinta, 0); }
+
 function cierra() {
-  calla(); I('leer').hidden = I('velo').hidden = true;
-  if (app.dataset.charla) { if (app.dataset.voz === 'oye') despierto(false); delete app.dataset.voz; oido.cierra(); delete app.dataset.charla; delete app.dataset.largo; ser('nada'); I('escrito').hidden = true; turno = duda = null; pinta(); } else delete app.dataset.visor;
+  calla(); if (!app.dataset.charla && !app.dataset.visor) return I('festejo').hidden ? cierra_hoja() : fin_festejo();      // de lo de más arriba a lo de abajo
+  if (app.dataset.charla) { if (app.dataset.voz === 'oye') despierto(false); delete app.dataset.voz; oido.cierra(); delete app.dataset.charla; delete app.dataset.largo; ser('nada'); I('escrito').hidden = true; turno = duda = null; cambio = null; pinta(); } else { delete app.dataset.visor; Videos.cierra(); pinta(); }
 }
 
 /* lo que se abrió se cierra bajándolo con el dedo */
 for (const e of [charla, visor]) {
-  let y0 = null, dy = 0;
-  e.addEventListener('touchstart', t => { y0 = app.dataset.voz === 'oye' || e === charla && hilo.scrollTop > (turno?.offsetTop || 0) + 2 ? null : t.touches[0].clientY; dy = 0; }, { passive: true });
-  e.addEventListener('touchmove', t => { if (y0 == null) return; dy = Math.max(0, t.touches[0].clientY - y0); if (dy > 8 && !(e === charla && hilo.children.length > 1)) { e.style.transition = 'none'; e.style.translate = `0 ${dy * .7}px`; e.style.opacity = 1 - dy / 700; } }, { passive: true });
-  const fin = () => { e.style.transition = e.style.translate = e.style.opacity = ''; if (dy > 120 && !(e === charla && hilo.children.length > 1)) cierra(); y0 = null; }; e.addEventListener('touchend', fin); e.addEventListener('touchcancel', fin);
+  let y0 = null, x0 = 0, dy = 0, va = 0;      // «va»: 1 hacia abajo, -1 de costado
+  e.addEventListener('touchstart', t => { y0 = app.dataset.voz === 'oye' || t.touches.length > 1 || e === charla && hilo.scrollTop > (turno?.offsetTop || 0) + 2 ? null : t.touches[0].clientY; x0 = t.touches[0].clientX; dy = va = 0; }, { passive: true });
+  e.addEventListener('touchmove', t => { if (y0 == null) return; const q = t.touches[0], d = q.clientY - y0, l = Math.abs(q.clientX - x0); if (!va && Math.max(Math.abs(d), l) > 8) va = l > Math.abs(d) ? -1 : 1; if (va !== 1) return; dy = Math.max(0, d); if (dy > 8 && !(e === charla && hilo.children.length > 1)) { e.style.transition = 'none'; e.style.translate = `0 ${dy * .7}px`; e.style.opacity = 1 - dy / 700; } }, { passive: true });
+  const fin = () => { e.style.transition = e.style.translate = e.style.opacity = ''; if (dy > 120 && !(e === charla && hilo.children.length > 1)) cierra(); y0 = null; dy = 0; }; e.addEventListener('touchend', fin); e.addEventListener('touchcancel', fin);
 }
 
 
@@ -1019,11 +1137,11 @@ function seVa() {
   if (!van.length) return;
   pon('pendientes', pendientes().map(p => L.corre(p, ahora) ? { ...p, desde: ahora } : p));
   // Derecho, sin esperar a la vuelta que esté en camino: el teléfono la congela. Si se repite al volver, lleva el mismo número
-  for (const p of van) llama(L.mensaje(lee('clave'), p)).then(r => pon('pendientes', L.trasMandar(pendientes(), p, r)));
+  for (const p of van) llama(L.mensaje(lee('clave'), p)).then(r => { if (r.que === 'negado') recien_pedidos.delete(p.id); pon('pendientes', L.trasMandar(pendientes(), p, r)); });
 }
 function vuelveAMirar() {
   if (document.hidden) return seVa();
-  if (seFue && Date.now() - seFue > 10 * L.MIN && !(duda && duda.manda) && !$('#escrito input').value) { cierra(); cierra(); if (D) { hoja.scrollLeft = ancho; llega(); } }      // lo que quedó abierto es de otro rato y taparía lo de ahora. Lo que dejó a medio dictar no se toca
+  if (seFue && Date.now() - seFue > 10 * L.MIN && !(duda && duda.manda) && !$('#escrito input').value) { for (let n = 0; n < 4 && (app.dataset.charla || app.dataset.visor || abierta); n++) cierra(); if (D) { hoja.scrollLeft = ancho; llega(); } }      // lo que quedó abierto es de otro rato y taparía lo de ahora. Lo que dejó a medio dictar no se toca
   if (version && puede_estrenar()) return location.reload();
   mira_caja().then(k => { if (k && cajas_ && k !== cajas_ && puede_estrenar()) location.reload(); });
   probo = false; if (!ocupado) etapa = ofrece();

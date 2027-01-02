@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Mi fábrica</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob:; media-src blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f4">
@@ -167,6 +167,7 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 .fila.muchos .cuando{font-size:2.4rem} .fila.muchos .salio{--t:3.4rem;gap:.8rem}
 .ya{position:absolute;right:-.5rem;top:-.5rem;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--verde);color:#fff;display:grid;place-items:center;box-shadow:0 0 0 .25rem var(--carta)}
 .ya .i{width:1.2rem;height:1.2rem;stroke-width:4.4}
+.se-ve{position:absolute;right:-.7rem;bottom:-.5rem;width:2.6rem;height:2.6rem;border-radius:50%;background:var(--tinta);color:var(--fondo);display:grid;place-items:center;box-shadow:0 0 0 .3rem var(--carta)} .se-ve .i{width:1.5rem;height:1.5rem;translate:.1rem 0}      /* ese video ya se puede ver */
 .salio .ya,.parte .ya{top:auto;right:-.5rem;bottom:-.4rem;width:1.7rem;height:1.7rem;box-shadow:0 0 0 .2rem var(--carta)} :is(.salio,.parte) .ya .i{width:1.1rem;height:1.1rem}
 
 /* ───────── cada red ───────── */
@@ -255,7 +256,7 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 /* ───────── lo que se abre encima ───────── */
 .encima{position:absolute;inset:0;z-index:10;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s,translate .4s var(--suave)}
 [data-charla] #charla,[data-visor] #visor{opacity:1;visibility:visible;transition:opacity .22s,translate .4s var(--suave)}
-[data-charla] #tira,[data-visor] #tira,#app:has(#leer:not([hidden])) #tira{opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+[data-charla] #tira,[data-visor] #tira,#app:not([data-charla]):has(#leer:not([hidden])) :is(#tira,#voz){opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
 #hoja,#luces{transition:scale .5s var(--suave)} [data-charla] #hoja{scale:.95}
 .lado{position:absolute;bottom:calc(var(--abajo) + 1.1rem);width:5.8rem;height:5.8rem;border-radius:50%;background:var(--boton);display:grid;place-items:center;opacity:0;visibility:hidden;scale:.6;z-index:11;transition:opacity .15s,visibility 0s .15s,scale .45s var(--vivo)}
 .lado .i{width:2.6rem;height:2.6rem} .lado.izq{left:3rem} .lado.der{right:3rem} .lado:active{scale:.88!important}
@@ -294,25 +295,9 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 .cursor{display:inline-block;width:.5rem;height:.84em;border-radius:.3rem;background:var(--verde);vertical-align:-.06em;margin-left:.6rem;animation:late 1.1s ease-in-out infinite} @keyframes late{50%{opacity:.2}}
 .toques{display:flex;gap:1.2rem;margin-top:2.4rem;height:5.8rem} .toques .pildora{flex:none;min-width:9.6rem;padding:0 2.6rem;background:var(--azul);color:#fff;font-size:2.1rem} .toques .pildora.floja{background:var(--boton);color:var(--tinta)}
 
-/* ver el video antes de que salga. El color nace del mismo fondo que la franja de la hora */
-#visor{background:var(--fondo);--boton:light-dark(#0000001f,#ffffff26);--carta:light-dark(#fff,#1b1b1d);--mas:0rem;overflow:hidden}
-.ambiente{position:absolute;inset:0;background:radial-gradient(44rem 50rem at 50% 15rem,light-dark(color-mix(in srgb,var(--c) 72%,#fff),color-mix(in srgb,var(--c) 62%,#000)),transparent 92%);-webkit-mask:linear-gradient(#0000,#0003 3.4rem,#000a 7rem,#000 12rem);mask:linear-gradient(#0000,#0003 3.4rem,#000a 7rem,#000 12rem)}
-.escena{position:absolute;inset:0 0 auto;width:100%;height:52rem;color:light-dark(#000,#fff);fill:currentColor;stroke:none;opacity:.1;-webkit-mask:linear-gradient(#0000,#000 9rem,#000 45%,#0000 88%);mask:linear-gradient(#0000,#000 9rem,#000 45%,#0000 88%)}
-.escena .rueda{animation:gira 40s linear infinite} .escena .flota{animation:flota 5s ease-in-out infinite alternate} .escena .brilla{animation:brilla 1.8s ease-in-out infinite alternate;animation-delay:calc(var(--n,0)*-.4s)}
-.escena *{transform-box:fill-box;transform-origin:50% 50%} #app:not([data-visor]) .escena *{animation:none}
-@keyframes flota{to{transform:translate(-1.4rem,1rem) rotate(-6deg)}} @keyframes brilla{to{opacity:.25;transform:scale(.6)}}
-#visor.uno .grande{margin-top:7rem} #visor.uno .lema,#visor.uno .lee-titulo{margin-top:7rem} #visor.uno .programa{display:none}
-.grande{display:block;position:absolute;left:50%;top:calc(var(--arriba) + 2.8rem);translate:-50% 0;--t:calc(20rem + var(--mas));border-radius:50%} .grande .ro{box-shadow:0 0 0 .6rem light-dark(#ffffff80,#ffffff2e),0 2rem 5rem light-dark(#0003,#0007)}
-.grande .ro .aro{inset:-1.5rem;width:calc(100% + 3rem);height:calc(100% + 3rem);stroke-width:5}
-.grande .chapa{right:-.6rem;bottom:-.4rem;background:#fff;color:#111;box-shadow:0 .6rem 2rem #0005} .grande .habla~.chapa .p1{display:none} .grande .habla~.chapa .p2{display:block}
-.lema{position:absolute;inset-inline:0;top:calc(var(--arriba) + 26.6rem + var(--mas));display:flex;justify-content:center;align-items:center;gap:1.2rem;font-size:4.6rem;font-weight:800;letter-spacing:-.038em;line-height:1;white-space:nowrap}
-.lema .ya{position:static;width:3.6rem;height:3.6rem;box-shadow:none} .lema .ya .i{width:2.2rem;height:2.2rem}
-.lee-titulo{position:absolute;inset-inline:3rem;top:calc(var(--arriba) + 32.6rem + var(--mas));height:5.6rem;font-size:2.1rem;font-weight:600;line-height:1.28;text-align:center;text-wrap:balance;opacity:.82;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.programa{position:absolute;left:50%;translate:-50% 0;width:39.8rem;top:calc(var(--arriba) + 40.4rem + var(--mas));padding:.6rem;border-radius:2.6rem;background:light-dark(#ffffffc4,#ffffff17);--t:4.8rem}
-.jornada{display:grid;grid-template-columns:10.2rem repeat(var(--n,3),1fr);align-items:center;height:9.6rem} .jornada+.jornada{border-top:.1rem solid light-dark(#0000001a,#ffffff1f)}
-.jornada>b{padding-left:1.4rem;font-size:var(--letra,2.2rem);font-weight:800;letter-spacing:-.028em}
-.programa button{display:grid;justify-items:center;align-content:center;gap:.9rem;height:100%} .programa small{font-size:1.6rem;font-weight:700;line-height:1;color:var(--gris);text-box:trim-both cap alphabetic}
-.programa .ro{transition:box-shadow .2s,scale .4s var(--vivo)} .programa .este .ro{box-shadow:0 0 0 .3rem var(--tinta)} .programa .este small{color:var(--tinta)} .programa .ya{width:2rem;height:2rem;box-shadow:0 0 0 .25rem light-dark(#fff,#2b2520)}
+/* sus videos (videos.css), la hoja con gráficos y el festejo (hoja.css): aquí, solo qué va encima de qué. El cambio se pide encima del video; la hoja queda debajo */
+#visor{background:var(--fondo);overflow:hidden} [data-visor] #visor{z-index:26} [data-charla] #charla{z-index:27} [data-charla] #voz{z-index:28} [data-visor]:not([data-charla]) #voz{opacity:0;visibility:hidden;transition:none}
+.de-cual{display:flex;align-items:center;gap:1.3rem;margin-bottom:1.8rem;padding:1.1rem 1.6rem 1.1rem 1.1rem;border-radius:2.2rem;background:var(--boton);--t:4.8rem} .de-cual p{min-width:0;font-size:1.7rem;font-weight:700;line-height:1.22;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} .de-cual small{display:block;font-size:1.4rem;color:var(--gris);margin-bottom:.3rem}
 
 /* ───────── cuando todavía no hay datos, o son viejos ───────── */
 [data-estado=sin] .numeros .cifra,[data-estado=sin] .carrera b,[data-estado=sin] .meta,[data-estado=sin] #p-inicio .cuando{color:var(--gris)} [data-estado=sin] .carrera,[data-estado=sin] #p-inicio .fila{filter:grayscale(1)}
@@ -329,9 +314,9 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
 .pila .pildora{max-width:none;width:100%;height:6.4rem} .pila .pildora[aria-disabled=true]{opacity:.42}
 #pegado{display:block;width:100%;height:9.2rem;border:.2rem dashed var(--gris);border-radius:2.2rem;background:var(--carta);color:var(--tinta);font:inherit;font-size:1.9rem;padding:1.4rem;resize:none;-webkit-user-select:text;user-select:text}
 #velo{position:absolute;inset:0;z-index:24;background:light-dark(#0007,#0009);-webkit-mask:linear-gradient(#0000,#000 20rem);mask:linear-gradient(#0000,#000 20rem)}
-#leer{position:absolute;inset:auto 0 0;z-index:25;background:var(--carta);border-radius:2.6rem 2.6rem 0 0;padding:2.4rem 2.2rem calc(var(--abajo) + 1.6rem);max-height:72%;overflow-y:auto;overscroll-behavior:contain;font-size:2.2rem;line-height:1.42;-webkit-user-select:text;user-select:text;white-space:pre-line;overflow-wrap:anywhere}
-#leer p+p{margin-top:1.1rem}
-#leer::before{content:"";display:block;width:4.4rem;height:.5rem;border-radius:.3rem;background:var(--gris);opacity:.6;margin:-1.2rem auto 1.7rem}
+#velo:not([hidden]){animation:asoma .25s ease-out}
+#leer{position:absolute;inset:0;z-index:25;pointer-events:none} #leer>*{pointer-events:auto}
+#festejo{position:absolute;inset:0;z-index:29}
 #dicho{position:absolute;left:50%;top:44%;translate:-50% -50%;z-index:30;background:var(--tinta);color:var(--fondo);border-radius:2rem;padding:1.5rem 2.2rem;font-size:2rem;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s;max-width:86%} #dicho.sale{opacity:1}
 
 /* echado no cabe: se le pide derecho */
@@ -341,6 +326,8 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
   #app.nace{animation-delay:1.4s!important}      /* esto no es un adorno: tapa el primer cuadro hasta tener la medida buena */
   .espera-gira,.hueso,.piensa i{animation:respira 1.3s ease-in-out infinite alternate!important} .ojitos,.ojitos rect{animation:none!important} .pildora.vence::after{animation:acaba 5s steps(5) forwards!important}}
 </style>
+<link rel="stylesheet" href="hoja.css">
+<link rel="stylesheet" href="videos.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -374,14 +361,7 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
   <div id="hoja"><div class="cabina"><button id="disco" aria-label="Escuchar"></button></div></div>
   <nav id="tira" aria-label="Páginas"></nav>
 
-  <section id="visor" class="encima" aria-label="Los videos de hoy y los que siguen">
-    <div class="ambiente"></div>
-    <svg class="escena" viewBox="0 0 294 522" preserveAspectRatio="xMidYMin slice" aria-hidden="true"></svg>
-    <button class="grande" aria-label="Escuchar"><span class="ro"><img alt=""></span><span class="chapa oir"><svg class="i p1" aria-hidden="true"><use href="#voz-sale"/></svg><svg class="i p2" aria-hidden="true"><use href="#pausa"/></svg></span></button>
-    <p class="lema"></p><p class="lee-titulo"></p>
-    <div class="programa"></div>
-    <button class="lado izq" data-cierra aria-label="Cerrar"><svg class="i"><use href="#cae"/></svg></button>
-  </section>
+  <section id="visor" class="encima" aria-label="Tus videos"></section>
 
   <section id="charla" class="encima" aria-label="Conversación">
     <div id="orbe" aria-hidden="true"></div>
@@ -403,13 +383,15 @@ button:active>.ro,.carril:active .ro{scale:.9;transition:scale .1s}
   <section id="puerta" hidden><button id="p-disco" aria-label="Escuchar"></button><h1 id="p-frase" aria-live="polite"></h1>
     <div class="pila" id="entrar" hidden><textarea id="pegado" aria-label="Pega aquí lo que copiaste del correo" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea><button class="pildora fuerte" id="pegar">Pegar</button></div>
     <div class="pila" id="avisar" hidden><button class="pildora fuerte" id="activar"></button><button class="pildora" id="luego"></button></div></section>
-  <div id="velo" role="button" aria-label="Cerrar" hidden></div><div id="leer" role="dialog" aria-modal="true" aria-label="Lo mismo, escrito" hidden></div><div id="dicho" role="status"></div>
+  <div id="velo" role="button" aria-label="Cerrar" hidden></div><div id="leer" role="dialog" aria-modal="true" aria-label="Resumen" hidden></div><div id="festejo" role="dialog" aria-modal="true" aria-label="Llegaste a una meta" hidden></div><div id="dicho" role="status"></div>
 </main>
 
 <script src="logica.js"></script>
 <script src="oido.js"></script>
 <script src="charla.js"></script>
 <script src="orbe.js"></script>
+<script src="hoja.js"></script>
+<script src="videos.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
