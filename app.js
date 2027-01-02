@@ -1031,7 +1031,8 @@ let en_video = 0, los_de_antes = '';
 function al_dia_visor() { const l = los_videos(), f = JSON.stringify(l); if (!l.length) return cierra(); if (f !== los_de_antes) { los_de_antes = f; Videos.actualiza(l); } }
 function abre_visor(i, desde) {
   const lista = los_videos(); calla(); if (!lista.length) return; en_video = lista[i] ? i : 0; los_de_antes = JSON.stringify(lista);
-  Videos.abre(visor, { lista, i: en_video, trae, alPedir: pide_cambio, alCerrar: cierra, alCambiar: n => { en_video = n; calla(); }, avisa: di }); app.dataset.visor = 'quieto';
+  Videos.abre(visor, { lista, i: en_video, trae, alPedir: pide_cambio, alCerrar: cierra, alCambiar: n => { en_video = n; calla(); }, avisa: t => { I('dicho').textContent = t; } });      // ya está escrito sobre el video: esto es solo para quien lo escucha con VoiceOver, y encima taparía el botón
+  app.dataset.visor = 'quieto';
   if (desde && !quieto) { const a = app.getBoundingClientRect(), r = desde.getBoundingClientRect(), x = r.left - a.left + r.width / 2, y = r.top - a.top + r.height / 2; visor.animate([{ clipPath: `circle(${r.width / 2}px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(a.width, a.height)}px at ${x}px ${y}px)` }], { duration: 480, easing: 'cubic-bezier(.4,0,.2,1)' }); }
 }
 /* «Pedir un cambio»: lo dice, y viaja con el número de ese video. La charla se abre encima; al cerrarla, el video sigue ahí */

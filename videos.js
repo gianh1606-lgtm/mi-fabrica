@@ -1,9 +1,9 @@
 // Los videos que están por salir, para verlos antes: los baja por pedazos, los guarda en el teléfono y los reproduce ahí mismo.
 // Dibuja dentro de lo que le den y no sabe nada del resto de la aplicación. En la página hacen falta, en la regla de seguridad:
-// img-src blob:, media-src blob: y style-src 'self'; y que ni el «sw.js» ni la aplicación borren la caja «mf-videos».
+// img-src blob:, media-src 'self' blob: y style-src 'self'; y que ni el «sw.js» ni la aplicación borren la caja «mf-videos».
 'use strict';
 const Videos = (() => {
-  const CAJA = 'mf-videos', JUNTOS = 3, ESPERA = 60000, RESPIRO = 700;
+  const CAJA = 'mf-videos', JUNTOS = 3, ESPERA = 60000, RESPIRO = 700, ATASCO = 5000;
   const TIPO = { jpg: 'image/jpeg', mp4: 'video/mp4' }, LOTE = 'guardado/';
   const seguro = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const quieto = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -133,7 +133,7 @@ const Videos = (() => {
       <div class="v-pie"><b class="v-cuando"></b><p class="v-titulo"></p></div>
       <div class="v-manos"><div class="v-hace"></div>${n > 1 ? `<button class="v-sigue">${ico('der')}</button>` : ''}</div></div>`;
     const raizV = el.firstElementChild, car = raizV.querySelector('.v-carrete');
-    V = { el: raizV, car, lista, i: -1, op: { trae, alPedir, alCerrar, alCambiar, avisa }, tomas: [...raizV.querySelectorAll('.v-toma')].map(e => ({ e, va: 'quieto', q: 0, dice: '', foto: false })), corta: new AbortController(), vid: null, url: null, tiene: null, ancho: 0, aqui: 0, escribe: 0 };
+    V = { el: raizV, car, lista, i: -1, op: { trae, alPedir, alCerrar, alCambiar, avisa }, tomas: [...raizV.querySelectorAll('.v-toma')].map(e => ({ e, va: 'quieto', q: 0, dice: '', foto: false })), corta: new AbortController(), vid: null, url: null, base: '', otro: false, tiene: null, ancho: 0, aqui: 0, escribe: 0 };
     const yo = V, op = { signal: yo.corta.signal };
     raizV.addEventListener('click', toca, op);
     car.addEventListener('scroll', desliza, { passive: true, ...op });
@@ -209,7 +209,7 @@ const Videos = (() => {
       v.addEventListener('pause', si(j => { if (!v.ended) esta(j, 'pausa'); anda(); }), op);      // también cuando lo pausa el teléfono: una llamada, los audífonos
       v.addEventListener('ended', si(j => { anda(); esta(j, 'fin'); setTimeout(() => { if (V === yo && V.luego) actualiza(V.luego); }, 1200); }), op);
       v.addEventListener('timeupdate', si(anda), op); v.addEventListener('loadedmetadata', si(anda), op);
-      v.addEventListener('error', si(j => { const y = V.lista[j], base = raiz(y.video, y.v) + 'mp4'; enteros.delete(base); borra(n => n.startsWith(base)); sueltaVideo(); falla(j, 'No se pudo abrir'); }), op);      // lo guardado está roto: fuera, para que al repetir baje de nuevo
+      v.addEventListener('error', si(j => { if (otroCamino(j)) return; const base = V.base; enteros.delete(base); borra(n => n.startsWith(base)); sueltaVideo(); falla(j, 'No se pudo abrir'); }), op);      // lo guardado está roto: fuera, para que al repetir baje de nuevo
     }
     V.tomas[k].e.querySelector('.v-cartel').append(V.vid); V.vid.load(); V.vid.play()?.catch(() => {});
   }
@@ -223,12 +223,19 @@ const Videos = (() => {
     yo.tomas[k].q = 0; esta(k, 'quieto');
     if (V.i !== k || document.hidden || !seVe(V.lista[k])) return;      // ya está en otro: queda guardado y no suena por su cuenta
     if (V.tiene !== k) { sueltaVideo(); V.tomas[k].e.querySelector('.v-cartel').append(V.vid); }
-    V.url = URL.createObjectURL(r.blob); V.tiene = k; V.vid.src = V.url; suena(k);
+    V.base = raiz(x.video, x.v) + 'mp4'; V.otro = false; V.url = URL.createObjectURL(r.blob); V.tiene = k; V.vid.src = V.url; suena(k);
   }
   const dice = (k, va, t) => { t = String(t).trim().replace(/\.$/, ''); esta(k, va, t); V.op.avisa?.(t); }, falla = (k, t) => dice(k, 'falla', t);
   function suena(k) {
     const v = V.vid; if (v.ended) v.currentTime = 0;
     v.play()?.catch(() => { if (V && V.vid === v && V.tiene === k && v.paused && V.tomas[k].va !== 'falla') esta(k, v.currentTime ? 'pausa' : 'quieto'); });      // no lo dejó sonar solo: ya está bajado, con otro toque suena
+    // Dice que suena y no avanza: les ha pasado a las aplicaciones guardadas en el inicio del iPhone
+    const yo = V, t = v.currentTime; clearTimeout(yo.vela); yo.vela = setTimeout(() => { if (V === yo && V.tiene === k && !v.paused && v.currentTime === t && !otroCamino(k)) { sueltaVideo(); falla(k, 'No se pudo abrir'); } }, ATASCO);
+  }
+  // El segundo camino: si no lo abre desde la memoria, se lo da por pedazos lo guardado en el teléfono («sw.js»). A más de una versión del iPhone le ha fallado uno de los dos
+  function otroCamino(k) {
+    if (V.otro || enteros.has(V.base) || !navigator.serviceWorker?.controller) return false;
+    V.otro = true; V.vid.src = sitio(V.base); if (V.url) URL.revokeObjectURL(V.url); V.url = null; suena(k); return true;
   }
   function calla() { if (V && V.vid && V.tiene != null && !V.vid.paused) V.vid.pause(); }
   function anda() {
@@ -255,7 +262,7 @@ const Videos = (() => {
   }
   function cierra() {
     if (!V) return; const { el, corta, mide, escribe: a, aqui: b } = V;
-    sueltaVideo(); corta.abort(); mide.disconnect(); clearTimeout(a); clearTimeout(b); V.vid?.remove(); V = null;
+    sueltaVideo(); corta.abort(); mide.disconnect(); clearTimeout(a); clearTimeout(b); clearTimeout(V.vela); V.vid?.remove(); V = null;
     cola.splice(0).forEach(x => x.r(MAL())); [medias, enteros].forEach(m => m.forEach((_, k) => m.delete(k))); sueltaFotos((n, f) => !f.fuera);
     el.inert = true; saca = () => { clearTimeout(t); saca = null; el.remove(); }; const t = setTimeout(() => saca?.(), 500);      // lo dibujado se queda el medio segundo que tarda en irse la pantalla
   }

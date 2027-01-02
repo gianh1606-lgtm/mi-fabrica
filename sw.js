@@ -1,7 +1,7 @@
 // Para que abra sin internet y para que lleguen los avisos. Solo guarda la pantalla, nunca lo que contesta el vigilante.
 // VERSION sale de los demás archivos: al cambiar cualquiera, la prueba dice cuál poner, y el teléfono la estrena solo.
 'use strict';
-const VERSION = '294eba0f';
+const VERSION = 'e4c077ea';
 const CAJA = 'mi-fabrica-' + VERSION, AQUI = new URL('./', location.href);
 const ARCHIVOS = ['index.html', 'app.js', 'logica.js', 'oido.js', 'charla.js', 'orbe.js', 'hoja.js', 'hoja.css', 'videos.js', 'videos.css', 'manifest.webmanifest', 'iconos/180.png', 'iconos/192.png', 'caras/llamastro.webp', 'caras/soplon.webp', 'caras/tribunal.webp'];
 
@@ -22,6 +22,15 @@ async function limpia() {
 }
 async function sirve(pedido, archivo) {
   return await (await caches.open(CAJA)).match(new URL(archivo, AQUI)) || fetch(pedido);
+}
+
+// Un video que ya bajó, por pedazos, como los pide el iPhone: es el segundo camino, si no lo abre desde la memoria (videos.js)
+const GUARDADO = new URL('guardado/', AQUI).pathname;
+async function pedazo(pedido) {
+  const r = await (await caches.open('mf-videos')).match(pedido.url); if (!r) return new Response(null, { status: 404 });
+  const b = await r.blob(), m = /^bytes=(\d+)-(\d*)$/.exec(pedido.headers.get('range') || ''), de = m ? +m[1] : 0, a = Math.min(m && m[2] ? +m[2] : b.size - 1, b.size - 1);
+  if (de > a) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${b.size}` } });
+  return new Response(b.slice(de, a + 1), { status: m ? 206 : 200, headers: { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes', 'Content-Length': String(a + 1 - de), ...(m && { 'Content-Range': `bytes ${de}-${a}/${b.size}` }) } });
 }
 
 // Desde iOS 18.4 el aviso lo enseña el propio teléfono y esto ni corre; en uno más viejo, o si le llega igual, lo enseña esto con lo mismo.
@@ -48,6 +57,7 @@ self.addEventListener('notificationclick', e => { e.notification.close(); e.wait
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== AQUI.origin || !u.pathname.startsWith(AQUI.pathname)) return;
+  if (u.pathname.startsWith(GUARDADO) && u.pathname.endsWith('.mp4')) return e.respondWith(pedazo(e.request));
   const archivo = u.pathname.slice(AQUI.pathname.length) || 'index.html';
   if (e.request.mode === 'navigate' ? archivo === 'index.html' : !u.search && ARCHIVOS.includes(archivo)) e.respondWith(sirve(e.request, archivo));
 });
